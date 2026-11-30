@@ -178,6 +178,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <p class="sub">ادخل بالإيميل والباسورد بتوعك.</p>
       <div class="field"><label for="l-email">الإيميل</label><input id="l-email" type="email" autocomplete="username" required dir="ltr"></div>
       <div class="field"><label for="l-pass">الباسورد</label><input id="l-pass" type="password" autocomplete="current-password" required dir="ltr"></div>
+      <p class="hint" id="l-note" hidden></p>
       <p class="err" id="l-err" hidden></p>
       <button type="submit" class="btn primary" id="l-btn">دخول</button>
     </form>
@@ -192,7 +193,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <p class="sub" id="hello">اعمل إيفنت، وادخل جوّاه سجّل كل تسديد.</p>
     </div>
     <div class="top-side"><span class="status" id="status">جاري التحميل…</span>
-      <div class="top-links"><button class="signout" id="teamBtn" hidden>الفريق</button><button class="signout" id="signOutBtn" hidden>خروج</button></div></div>
+      <div class="top-links"><button class="signout" id="teamBtn" hidden>الفريق</button><button class="signout" id="myPassBtn" hidden>باسوردي</button><button class="signout" id="signOutBtn" hidden>خروج</button></div></div>
   </div>
   <div class="summary">
     <div class="tile"><div class="lbl">الإيفنتات</div><div class="val num" id="hEvents">0</div><div class="meta" id="hTotal">0 ج.م</div></div>
@@ -319,6 +320,18 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
     </div>
   </form>
 </div>
+<!-- change my password -->
+<div class="sheet-bg" id="pwSheet" hidden>
+  <form class="sheet" id="pwForm" dir="rtl" autocomplete="off">
+    <h2>تغيير الباسورد بتاعي</h2>
+    <p class="hint">بعد التغيير، أي جهاز تاني داخل بحسابك هيتعمله خروج على طول ويدخل بالباسورد الجديد.</p>
+    <div class="field"><label for="pw-cur">الباسورد الحالي</label><input id="pw-cur" type="password" required dir="ltr" autocomplete="current-password"></div>
+    <div class="field"><label for="pw-new">الباسورد الجديد</label><input id="pw-new" type="password" required minlength="6" dir="ltr" autocomplete="new-password" placeholder="6 حروف على الأقل"></div>
+    <div class="field"><label for="pw-new2">اكتب الباسورد الجديد تاني</label><input id="pw-new2" type="password" required minlength="6" dir="ltr" autocomplete="new-password"></div>
+    <p class="err" id="pw-err" hidden></p>
+    <div class="actions"><button type="submit" class="btn primary" id="pwSave">غيّر الباسورد</button><button type="button" class="btn" id="pwCancel">إلغاء</button></div>
+  </form>
+</div>
 <!-- client receipt form -->
 <div class="sheet-bg" id="rSheet" hidden>
   <form class="sheet" id="rForm" dir="rtl" autocomplete="off">
@@ -356,7 +369,7 @@ let events=[], pays=[], rcpts=[];     // data: events, outgoing payments, client
 let current=null, teamMode=false;     // open event id / team page
 let filter="all", method=METHODS[0], rMethod=METHODS[1], editEv=null, editPay=null, editR=null;
 let db=null, local=false, needLogin=false, unsubs=[], dataUnsubs=[]; const LS="evx-v2";
-let me=null, T=null, team=null, myMember=null, members=[], noAccess=false, cfgRef=null, sec=null;
+let me=null, T=null, team=null, myMember=null, members=[], noAccess=false, cfgRef=null, sec=null, renaming=null, justLoggedIn=false;
 const isAdmin=()=>!local&&me&&((team&&team.owner===me.uid)||(myMember&&myMember.active&&myMember.role==="admin"));
 const nameOf=uid=>{if(!uid)return"";const m=members.find(x=>x.id===uid);return m?(m.name||m.email):""};
 
@@ -403,13 +416,14 @@ async function init(){
   db={collection:n=>T.collection(n)};
   firebase.auth().onAuthStateChanged(async u=>{
     stopAll(); events=[];pays=[];rcpts=[];members=[];team=null;myMember=null;noAccess=false;me=u||null;
-    $("signOutBtn").hidden=!u; $("teamBtn").hidden=true;
+    $("signOutBtn").hidden=!u; $("myPassBtn").hidden=!u; $("teamBtn").hidden=true;
     if(!u){needLogin=true;render();return}
     needLogin=false; $("status").textContent="جاري التحميل…"; render();
     await bootstrap(u);
     unsubs.push(T.onSnapshot(s=>{team=s.exists?s.data():null;render()},()=>{}));
     unsubs.push(T.collection("members").doc(u.uid).onSnapshot(s=>{
       myMember=s.exists?s.data():null;
+      if(myMember&&checkSession(u.uid,+myMember.sessionVersion||0))return;
       noAccess=!(myMember&&myMember.active);
       if(noAccess){stopData()}else if(!dataUnsubs.length){subscribe()}
       render();
@@ -418,6 +432,24 @@ async function init(){
 }
 function stopData(){dataUnsubs.forEach(f=>f());dataUnsubs=[]}
 function stopAll(){stopData();unsubs.forEach(f=>f());unsubs=[]}
+
+/* Force sign-out: each member doc has a sessionVersion. A device remembers the version it
+   signed in with; when an admin (or the user changing their password) bumps it, every
+   other device signs out at once. */
+const svKey=uid=>"evx-sv-"+uid;
+let svMem={};
+function svGet(uid){try{const v=localStorage.getItem(svKey(uid));return v===null?null:+v}catch(e){return uid in svMem?svMem[uid]:null}}
+function svSet(uid,v){svMem[uid]=v;try{localStorage.setItem(svKey(uid),String(v))}catch(e){}}
+function checkSession(uid,v){
+  const stored=svGet(uid);
+  if(stored===null||justLoggedIn){svSet(uid,v);justLoggedIn=false;return false}
+  if(v>stored){
+    try{localStorage.removeItem(svKey(uid))}catch(e){} delete svMem[uid];
+    const n=$("l-note"); n.textContent="اتعملك خروج لأن الباسورد اتغيّر أو المدير طلب خروج من كل الأجهزة. ادخل تاني بالباسورد الجديد."; n.hidden=false;
+    firebase.auth().signOut(); return true;
+  }
+  return false;
+}
 
 /* First login after the team update: the first account claims the team, then its old
    private data (users/<uid>/...) is copied into the shared space. The old copy is kept. */
@@ -466,12 +498,38 @@ function subscribe(){
 /* ---------- sign in ---------- */
 $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault(); const err=$("l-err"); err.hidden=true; $("l-btn").disabled=true;
-  try{await firebase.auth().signInWithEmailAndPassword($("l-email").value.trim(),$("l-pass").value)}
+  justLoggedIn=true;
+  try{await firebase.auth().signInWithEmailAndPassword($("l-email").value.trim(),$("l-pass").value);$("l-note").hidden=true}
   catch(x){const c=x&&x.code||"";
     err.textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"الإيميل أو الباسورد غلط.":
       /too-many-requests/.test(c)?"محاولات كتير، استنى شوية وجرّب تاني.":/network/.test(c)?"مفيش نت، اتأكد من الاتصال.":"مقدرتش أدخل، جرّب تاني.";
-    err.hidden=false}
+    err.hidden=false;justLoggedIn=false}
   finally{$("l-btn").disabled=false}
+});
+
+/* ---------- change my password ---------- */
+$("myPassBtn").onclick=()=>{$("pwForm").reset();$("pw-err").hidden=true;$("pwSheet").hidden=false;setTimeout(()=>$("pw-cur").focus(),50)};
+$("pwCancel").onclick=()=>{$("pwSheet").hidden=true};
+$("pwSheet").addEventListener("click",e=>{if(e.target===$("pwSheet"))$("pwSheet").hidden=true});
+$("pwForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const err=$("pw-err"); err.hidden=true;
+  const cur=$("pw-cur").value, nw=$("pw-new").value, nw2=$("pw-new2").value;
+  if(nw.length<6){err.textContent="الباسورد الجديد لازم 6 حروف على الأقل.";err.hidden=false;return}
+  if(nw!==nw2){err.textContent="الباسورد الجديد مش زي بعضه في الخانتين.";err.hidden=false;return}
+  const u=firebase.auth().currentUser; if(!u)return;
+  $("pwSave").disabled=true;
+  try{
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,cur));
+    await u.updatePassword(nw);
+    const v=(+((myMember&&myMember.sessionVersion)||0))+1;
+    svSet(u.uid,v);                                   // keep this device signed in
+    await T.collection("members").doc(u.uid).update({sessionVersion:v});
+    $("pwSheet").hidden=true; toast("اتغيّر الباسورد ✓ والأجهزة التانية اتعملها خروج");
+  }catch(x){const c=x&&x.code||"";
+    err.textContent=/invalid-credential|wrong-password/.test(c)?"الباسورد الحالي غلط.":/weak-password/.test(c)?"الباسورد الجديد ضعيف.":
+      /too-many-requests/.test(c)?"محاولات كتير، استنى شوية.":/network/.test(c)?"مفيش نت.":"مقدرتش أغيّر، جرّب تاني.";
+    err.hidden=false}
+  finally{$("pwSave").disabled=false}
 });
 $("signOutBtn").onclick=()=>firebase.auth().signOut();
 $("noAccessOut").onclick=()=>firebase.auth().signOut();
@@ -691,9 +749,23 @@ function renderTeam(){
     if(m.id===owner)tags.append(el("span","tag admin","صاحب الأبلكيشن"));
     else if(m.role==="admin")tags.append(el("span","tag admin","مدير"));
     if(!m.active)tags.append(el("span","tag off"," موقوف"));
-    h.append(el("b",null,(m.name||"—")+(me&&m.id===me.uid?" (انت)":"")),tags);
+    const canEdit=m.id!==owner||(me&&me.uid===owner);
+    if(renaming&&renaming.id===m.id){
+      const f=el("div","actions"), inp=document.createElement("input"); inp.id="rename-"+m.id; inp.value=renaming.value; inp.style.flex="1 1 160px";
+      inp.oninput=()=>{renaming.value=inp.value};
+      const save=el("button","btn small primary","حفظ"), cancel=el("button","btn small","إلغاء");
+      const doSave=()=>{const v=inp.value.trim();if(!v){toast("اكتب الاسم");return}save.disabled=true;
+        T.collection("members").doc(m.id).update({name:v}).then(()=>{renaming=null;toast("اتغيّر الاسم ✓");render()}).catch(()=>{save.disabled=false;toast("مقدرتش أغيّر، جرّب تاني")})};
+      save.onclick=doSave; inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doSave()}};
+      cancel.onclick=()=>{renaming=null;render()};
+      f.append(inp,save,cancel); h.append(f,tags);
+      setTimeout(()=>{if(document.activeElement!==inp){inp.focus()}},0);
+    }else{
+      h.append(el("b",null,(m.name||"—")+(me&&m.id===me.uid?" (انت)":"")),tags);
+    }
     row.append(h,el("div","e",m.email||""));
     const acts=el("div","actions");
+    if(canEdit&&!(renaming&&renaming.id===m.id)){const n=el("button","btn small","تعديل الاسم");n.onclick=()=>{renaming={id:m.id,value:m.name||""};render()};acts.append(n)}
     if(m.id!==owner&&!(me&&m.id===me.uid)){
       const t=el("button","btn small "+(m.active?"danger":""),m.active?"إيقاف الحساب":"تفعيل الحساب");
       t.onclick=()=>T.collection("members").doc(m.id).update({active:!m.active}).then(()=>toast(m.active?"اتوقف":"اتفعّل")).catch(()=>toast("مقدرتش أغيّر، جرّب تاني"));
@@ -702,8 +774,11 @@ function renderTeam(){
       acts.append(t,r);
     }
     if(m.email){const p=el("button","btn small","ابعتله لينك باسورد جديد");
-      p.onclick=()=>firebase.auth().sendPasswordResetEmail(m.email).then(()=>toast("اتبعت لينك على إيميله")).catch(()=>toast("مقدرتش أبعت، جرّب تاني"));
+      p.onclick=()=>firebase.auth().sendPasswordResetEmail(m.email).then(()=>toast("اتبعت. لو مش لاقيه، يدوّر في Spam أو Junk")).catch(()=>toast("مقدرتش أبعت، جرّب تاني"));
       acts.append(p)}
+    if(canEdit&&!(me&&m.id===me.uid)){const k=el("button","btn small danger","خروج من كل الأجهزة");
+      k.onclick=()=>T.collection("members").doc(m.id).update({sessionVersion:(+m.sessionVersion||0)+1}).then(()=>toast("اتعمل خروج لـ "+(m.name||m.email)+" من كل الأجهزة")).catch(()=>toast("مقدرتش، جرّب تاني"));
+      acts.append(k)}
     if(acts.childNodes.length)row.append(acts);
     list.append(row);
   });

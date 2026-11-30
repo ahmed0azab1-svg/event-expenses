@@ -25,6 +25,8 @@ service cloud.firestore {
     match /team/main/members/{uid} {
       allow read: if isMember() || (signedIn() && request.auth.uid == uid);
       allow create, update, delete: if isOwner() || (isAdmin() && uid != get(teamPath()).data.owner);
+      // Anyone may bump their own sessionVersion (after changing their password) to sign out their other devices.
+      allow update: if signedIn() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["sessionVersion"]);
     }
 
     // Shared data: events, payments, receipts, attachments.
