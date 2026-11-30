@@ -1,10 +1,1 @@
-// Paste your Firebase web app config here (Firebase console → Project settings → Your apps → Web app → Config).
-// These values are not secret: access is protected by sign-in and the rules in firestore.rules.
-window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
-};
+window.FIREBASE_CONFIG = { apiKey: "AIzaSyAcKhyTkNXV-7QI90HI2mHiogrmlZ3d_PA", authDomain: "event-expenses-8d7bc.firebaseapp.com", projectId: "event-expenses-8d7bc", storageBucket: "event-expenses-8d7bc.firebasestorage.app", messagingSenderId: "1029130806329", appId: "1:1029130806329:web:648de484a9aa55a5db99e8" };
