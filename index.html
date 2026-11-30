@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دفتر تسديدات الإيفنتات</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تسديدات">
+<meta name="theme-color" content="#1D5FD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;700&display=swap">
+<style>
+/* Layout: two phone screens — a list of event folders, and inside one event its payments ledger; bottom-sheet forms */
+:root{
+  --bg:#F3F5F7; --surface:#FFFFFF; --ink:#16212B; --muted:#5E6B78; --line:#DDE3E9;
+  --accent:#1D5FD1; --accent-ink:#FFFFFF; --pending:#B26A00; --pending-bg:#FFF2DC;
+  --done:#1E7A4C; --done-bg:#E2F4EA; --danger:#C0352B;
+  --f-body:"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --f-display:"Readex Pro", "IBM Plex Sans Arabic", Tahoma, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#17202A; --ink:#E6ECF2; --muted:#93A1AF; --line:#283442;
+  --accent:#5B93F5; --accent-ink:#0B1220; --pending:#F2B45A; --pending-bg:#3A2A10;
+  --done:#5CC98F; --done-bg:#12301F; --danger:#F07167; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#17202A; --ink:#E6ECF2; --muted:#93A1AF; --line:#283442;
+  --accent:#5B93F5; --accent-ink:#0B1220; --pending:#F2B45A; --pending-bg:#3A2A10;
+  --done:#5CC98F; --done-bg:#12301F; --danger:#F07167; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding-block:16px 120px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--f-display);font-size:1.35rem;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:.85rem;margin:2px 0 0}
+.num{font-variant-numeric:tabular-nums}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.topbar > div{min-width:0}
+.status{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.back{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;padding:4px 0;cursor:pointer;align-self:flex-start}
+
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile .lbl{font-size:.78rem;color:var(--muted)}
+.tile .val{font-family:var(--f-display);font-size:1.3rem;font-weight:700}
+.tile .meta{font-size:.78rem;color:var(--muted)}
+.tile.pending .val{color:var(--pending)}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;
+  padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select,input,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;border-radius:10px;padding:10px 14px;cursor:pointer;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:6px 10px;font-size:.85rem}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* event folders */
+.events{display:flex;flex-direction:column;gap:10px}
+.ev{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;
+  text-align:right;font:inherit;color:inherit;cursor:pointer;width:100%}
+.ev:hover{border-color:var(--accent)}
+.ev .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ev .name{font-family:var(--f-display);font-weight:700;font-size:1.05rem;overflow-wrap:anywhere;min-width:0}
+.ev .total{font-family:var(--f-display);font-weight:700;white-space:nowrap}
+.ev .info{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+.tag{border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:600}
+.tag.no{background:var(--pending-bg);color:var(--pending)}
+.tag.yes{background:var(--done-bg);color:var(--done)}
+
+/* payments */
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;
+  grid-template-columns:1fr auto;gap:4px 10px;align-items:start}
+.row .main{min-width:0}
+.row .item{font-weight:600;overflow-wrap:anywhere}
+.row .meta{font-size:.8rem;color:var(--muted);display:flex;gap:4px 10px;flex-wrap:wrap}
+.row .amt{font-family:var(--f-display);font-weight:700;font-size:1.05rem;text-align:left}
+.row .bottom{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.pill{border:0;font:inherit;font-size:.78rem;font-weight:600;border-radius:999px;padding:4px 10px;cursor:pointer}
+.pill.no{background:var(--pending-bg);color:var(--pending)}
+.pill.yes{background:var(--done-bg);color:var(--done)}
+.edit{background:none;border:0;color:var(--accent);font:inherit;font-size:.85rem;cursor:pointer;padding:4px}
+.method{background:var(--bg);border-radius:6px;padding:0 6px}
+
+.empty{text-align:center;color:var(--muted);padding:32px 12px;border:1px dashed var(--line);border-radius:12px}
+.empty b{display:block;color:var(--ink);font-size:1rem;margin-bottom:4px}
+
+.fab{position:fixed;left:calc(20px + env(safe-area-inset-left, 0px));
+  bottom:calc(20px + env(safe-area-inset-bottom, 0px));background:var(--accent);color:var(--accent-ink);
+  border:0;border-radius:999px;padding:14px 22px;font:inherit;font-weight:700;font-size:1rem;cursor:pointer;
+  box-shadow:0 6px 20px rgba(0,0,0,.22);z-index:5}
+
+.sheet-bg{position:fixed;inset:0;background:rgba(10,15,20,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:640px;border-radius:16px 16px 0 0;max-height:92vh;overflow-y:auto;
+  padding-top:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px));
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:flex;flex-direction:column;gap:12px}
+.sheet h2{font-family:var(--f-display);font-size:1.1rem;margin:0;overflow-wrap:anywhere}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.82rem;color:var(--muted);font-weight:500}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;font-weight:500}
+.check input{width:20px;height:20px}
+.confirm{background:var(--pending-bg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:.9rem;display:flex;flex-direction:column;gap:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom, 0px));
+  background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:.88rem;z-index:30;white-space:nowrap}
+/* client account (agreed vs received) */
+.acct{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.acct-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acct-h h2,.sec-h{font-family:var(--f-display);font-size:1rem;margin:0}
+.sec-h{margin-top:6px}
+.nums3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nums3 > div{min-width:0}
+.nums3 .lbl{font-size:.75rem;color:var(--muted)}
+.nums3 .v{font-family:var(--f-display);font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+.nums3 .v.got{color:var(--done)} .nums3 .v.left{color:var(--pending)} .nums3 .v.over{color:var(--danger)}
+.bar{height:8px;border-radius:999px;background:var(--bg);overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--done);border-radius:999px}
+.rlist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);
+  background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit;text-align:right;cursor:pointer;width:100%}
+.rrow:last-child{border-bottom:0}
+.rrow .l{min-width:0;display:flex;flex-direction:column}
+.rrow .l small{color:var(--muted);font-size:.78rem}
+.rrow .a{font-family:var(--f-display);font-weight:700;color:var(--done);white-space:nowrap}
+.hint{font-size:.82rem;color:var(--muted)}
+.tile.wide{grid-column:1 / -1}
+.ev .client-line{font-size:.8rem;color:var(--muted)}
+.ev .client-line b{color:var(--pending);font-weight:600}
+.ev .client-line b.ok{color:var(--done)}
+.login{max-width:420px;margin:12vh auto 0;width:100%}
+.login form{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.err{color:var(--danger);font-size:.88rem;margin:0}
+.signout{background:none;border:0;color:var(--muted);font:inherit;font-size:.75rem;text-decoration:underline;cursor:pointer;padding:0}
+.top-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.copybox{width:100%;height:120px;font-family:ui-monospace,monospace;font-size:.75rem;direction:ltr}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+</style>
+</head>
+<body>
+
+
+<!-- ============ Sign in ============ -->
+<div class="wrap" dir="rtl" id="loginView" hidden>
+  <div class="login">
+    <form id="loginForm" autocomplete="on">
+      <h1>دفتر تسديدات الإيفنتات</h1>
+      <p class="sub">ادخل بالإيميل والباسورد اللي عملتهم في Firebase.</p>
+      <div class="field"><label for="l-email">الإيميل</label><input id="l-email" type="email" autocomplete="username" required dir="ltr"></div>
+      <div class="field"><label for="l-pass">الباسورد</label><input id="l-pass" type="password" autocomplete="current-password" required dir="ltr"></div>
+      <p class="err" id="l-err" hidden></p>
+      <button type="submit" class="btn primary" id="l-btn">دخول</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ Screen 1: events ============ -->
+<div class="wrap" dir="rtl" id="homeView">
+  <div class="topbar">
+    <div>
+      <h1>دفتر تسديدات الإيفنتات</h1>
+      <p class="sub">اعمل إيفنت، وادخل جوّاه سجّل كل تسديد.</p>
+    </div>
+    <div class="top-side"><span class="status" id="status">جاري التحميل…</span><button class="signout" id="signOutBtn" hidden>خروج</button></div>
+  </div>
+  <div class="summary">
+    <div class="tile"><div class="lbl">الإيفنتات</div><div class="val num" id="hEvents">0</div><div class="meta" id="hTotal">0 ج.م</div></div>
+    <div class="tile pending"><div class="lbl">لسه مادخلش الإكسل</div><div class="val num" id="hPend">0</div><div class="meta" id="hPendCnt">0 تسديد</div></div>
+    <div class="tile wide"><div class="lbl">فلوس العملاء</div><div class="val num" id="hLeft">0</div><div class="meta" id="hGot">وصل 0 ج.م</div></div>
+  </div>
+  <div id="events" class="events"></div>
+</div>
+
+<!-- ============ Screen 2: inside one event ============ -->
+<div class="wrap" dir="rtl" id="eventView" hidden>
+  <button class="back" id="backBtn">→ كل الإيفنتات</button>
+  <div class="topbar">
+    <div>
+      <h1 id="evName"></h1>
+      <p class="sub" id="evSub"></p>
+    </div>
+    <button class="btn small" id="evEditBtn">تعديل الإيفنت</button>
+  </div>
+  <section class="acct" aria-labelledby="acctH">
+    <div class="acct-h"><h2 id="acctH">حساب العميل</h2><button class="btn small primary" id="addRcptBtn">+ دفعة وصلت</button></div>
+    <div class="nums3">
+      <div><div class="lbl">المتفق عليه</div><div class="v num" id="aAgreed">—</div></div>
+      <div><div class="lbl">وصل</div><div class="v got num" id="aGot">0</div></div>
+      <div><div class="lbl" id="aLeftLbl">المتبقي</div><div class="v left num" id="aLeft">—</div></div>
+    </div>
+    <div class="bar" id="aBar"><i id="aBarFill" style="width:0"></i></div>
+    <p class="hint" id="aHint" hidden></p>
+    <div class="rlist" id="rlist"></div>
+  </section>
+  <h2 class="sec-h">المصاريف اللي اتدفعت</h2>
+  <div class="summary">
+    <div class="tile"><div class="lbl">إجمالي المصاريف</div><div class="val num" id="eTotal">0</div><div class="meta" id="eCnt">0 تسديد</div></div>
+    <div class="tile pending"><div class="lbl">لسه مادخلش الإكسل</div><div class="val num" id="ePend">0</div><div class="meta" id="ePendCnt">0 تسديد</div></div>
+  </div>
+  <div class="chips" role="group" aria-label="حالة الإكسل">
+    <button class="chip" data-f="all" aria-pressed="true">الكل</button>
+    <button class="chip" data-f="no" aria-pressed="false">لسه مادخلش</button>
+    <button class="chip" data-f="yes" aria-pressed="false">اتدخل الإكسل</button>
+  </div>
+  <div class="actions">
+    <button class="btn" id="copyBtn">نسخ الجدول للإكسل</button>
+    <button class="btn" id="csvBtn">تنزيل CSV</button>
+    <button class="btn" id="markAllBtn">✓ علّم الإيفنت كله اتدخل</button>
+  </div>
+  <div id="afterCopy" hidden class="confirm"></div>
+  <div id="list" class="list"></div>
+</div>
+
+<button class="fab" id="fab">+ إيفنت جديد</button>
+
+<!-- event form -->
+<div class="sheet-bg" id="evSheet" hidden>
+  <form class="sheet" id="evForm" dir="rtl" autocomplete="off">
+    <h2 id="evFormTitle">إيفنت جديد</h2>
+    <div class="field"><label for="e-name">اسم الإيفنت</label><input id="e-name" required placeholder="مثلاً: إطلاق منتج – فندق الماسة"></div>
+    <div class="two">
+      <div class="field"><label for="e-date">تاريخ الإيفنت</label><input id="e-date" type="date"></div>
+      <div class="field"><label for="e-client">العميل (اختياري)</label><input id="e-client" placeholder="اسم الشركة"></div>
+    </div>
+    <div class="field"><label for="e-agreed">إجمالي المتفق عليه مع العميل (ج.م)</label><input id="e-agreed" type="number" inputmode="decimal" step="0.01" min="0" placeholder="مثلاً: 100000"></div>
+    <div id="evDelConfirm" class="confirm" hidden>
+      <span id="evDelMsg"></span>
+      <div class="actions"><button type="button" class="btn danger" id="evDelYes">أيوه امسح</button><button type="button" class="btn" id="evDelNo">لا</button></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="evSave">حفظ</button>
+      <button type="button" class="btn" id="evCancel">إلغاء</button>
+      <button type="button" class="btn danger" id="evDel" hidden>مسح الإيفنت</button>
+    </div>
+  </form>
+</div>
+
+<!-- payment form -->
+<div class="sheet-bg" id="pSheet" hidden>
+  <form class="sheet" id="pForm" dir="rtl" autocomplete="off">
+    <h2 id="pFormTitle">تسديد جديد</h2>
+    <div class="two">
+      <div class="field"><label for="f-amount">المبلغ (ج.م)</label><input id="f-amount" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+      <div class="field"><label for="f-date">التاريخ</label><input id="f-date" type="date" required></div>
+    </div>
+    <div class="field"><label for="f-item">البند / اتدفع في إيه</label><input id="f-item" required placeholder="مثلاً: عربون الساوند سيستم"></div>
+    <div class="field"><label>اتسدد إزاي</label><div class="chips" id="methods"></div></div>
+    <div class="field"><label for="f-payee">اتدفع لمين (اختياري)</label><input id="f-payee" placeholder="المورد أو الشخص"></div>
+    <div class="field"><label for="f-notes">ملاحظات (اختياري)</label><textarea id="f-notes" rows="2" placeholder="رقم الإيصال، رقم التحويل…"></textarea></div>
+    <label class="check"><input type="checkbox" id="f-excel"> اتدخل على الإكسل</label>
+    <div id="pDelConfirm" class="confirm" hidden>
+      <span>تمسح التسديد ده؟ مش هينفع ترجّعه.</span>
+      <div class="actions"><button type="button" class="btn danger" id="pDelYes">أيوه امسح</button><button type="button" class="btn" id="pDelNo">لا</button></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="pSave">حفظ</button>
+      <button type="button" class="btn" id="pCancel">إلغاء</button>
+      <button type="button" class="btn danger" id="pDel" hidden>مسح</button>
+    </div>
+  </form>
+</div>
+<!-- client receipt form -->
+<div class="sheet-bg" id="rSheet" hidden>
+  <form class="sheet" id="rForm" dir="rtl" autocomplete="off">
+    <h2 id="rFormTitle">دفعة وصلت من العميل</h2>
+    <div class="two">
+      <div class="field"><label for="r-amount">المبلغ (ج.م)</label><input id="r-amount" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+      <div class="field"><label for="r-date">التاريخ</label><input id="r-date" type="date" required></div>
+    </div>
+    <div class="field"><label>وصلت إزاي</label><div class="chips" id="rMethods"></div></div>
+    <div class="field"><label for="r-notes">ملاحظات (اختياري)</label><input id="r-notes" placeholder="رقم التحويل، مين اللي حوّل…"></div>
+    <div id="rDelConfirm" class="confirm" hidden>
+      <span>تمسح الدفعة دي؟ مش هينفع ترجّعها.</span>
+      <div class="actions"><button type="button" class="btn danger" id="rDelYes">أيوه امسح</button><button type="button" class="btn" id="rDelNo">لا</button></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="rSave">حفظ</button>
+      <button type="button" class="btn" id="rCancel">إلغاء</button>
+      <button type="button" class="btn danger" id="rDel" hidden>مسح</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+(function(){
+const METHODS=["كاش","إنستاباي","فودافون كاش","تحويل بنكي","فيزا","شيك"];
+const $=id=>document.getElementById(id);
+let events=[], pays=[], rcpts=[];     // data: events, outgoing payments, client receipts
+let current=null;                     // open event id
+let filter="all", method=METHODS[0], rMethod=METHODS[1], editEv=null, editPay=null, editR=null;
+let db=null, local=false, needLogin=false, unsubs=[]; const LS="evx-v2";
+
+const fmt=n=>Number(n||0).toLocaleString("ar-EG",{maximumFractionDigits:2});
+const money=n=>fmt(n)+" ج.م";
+const sum=a=>a.reduce((s,r)=>s+(+r.amount||0),0);
+const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fmtDate=(s,y)=>{if(!s)return"";try{return new Date(s+"T00:00").toLocaleDateString("ar-EG",y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"})}catch(e){return s}};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+/* ---------- storage ---------- */
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||"{}");events=d.events||[];pays=d.pays||[];rcpts=d.rcpts||[]}catch(e){events=[];pays=[];rcpts=[]}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({events,pays,rcpts}))}catch(e){}}
+async function putRcpt(r){if(local){upsert(rcpts,r);saveLocal();render();return}const{id,...b}=r;await db.collection("receipts").doc(id).set(b)}
+async function delRcpt(id){if(local){rcpts=rcpts.filter(x=>x.id!==id);saveLocal();render();return}await db.collection("receipts").doc(id).delete()}
+function upsert(arr,r){const i=arr.findIndex(x=>x.id===r.id);if(i>=0)arr[i]=r;else arr.push(r)}
+async function putEvent(r){if(local){upsert(events,r);saveLocal();render();return}const{id,...b}=r;await db.collection("events").doc(id).set(b)}
+async function putPay(r){if(local){upsert(pays,r);saveLocal();render();return}const{id,...b}=r;await db.collection("payments").doc(id).set(b)}
+async function delPay(id){if(local){pays=pays.filter(x=>x.id!==id);saveLocal();render();return}await db.collection("payments").doc(id).delete()}
+async function delEvent(id){
+  const mine=pays.filter(p=>p.eventId===id), mineR=rcpts.filter(r=>r.eventId===id);
+  if(local){pays=pays.filter(p=>p.eventId!==id);rcpts=rcpts.filter(r=>r.eventId!==id);events=events.filter(e=>e.id!==id);saveLocal();render();return}
+  for(const p of mine)await db.collection("payments").doc(p.id).delete();
+  for(const r of mineR)await db.collection("receipts").doc(r.id).delete();
+  await db.collection("events").doc(id).delete();
+}
+
+async function init(){
+  drawMethods(); route();
+  const cfg=window.FIREBASE_CONFIG;
+  if(!window.firebase||!cfg||!cfg.apiKey||cfg.apiKey.startsWith("PASTE")){
+    local=true;loadLocal();$("status").textContent="محفوظ على الجهاز ده بس";route();return;
+  }
+  firebase.initializeApp(cfg);
+  const fs=firebase.firestore();
+  try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}   // works offline, syncs when back online
+  firebase.auth().onAuthStateChanged(u=>{
+    unsubs.forEach(f=>f());unsubs=[];events=[];pays=[];rcpts=[];
+    if(!u){needLogin=true;db=null;$("signOutBtn").hidden=true;render();return}
+    needLogin=false;$("signOutBtn").hidden=false;
+    const root=fs.collection("users").doc(u.uid);
+    db={collection:n=>root.collection(n)};
+    subscribe();
+  });
+}
+function subscribe(){
+  $("status").textContent="جاري التحميل…";
+  const timer=setTimeout(()=>{$("status").textContent="مش قادر يوصل للبيانات دلوقتي"},10000);
+  let got=0;
+  const done=snap=>{if(!snap.metadata.fromCache&&++got>=3){clearTimeout(timer)}
+    $("status").textContent=snap.metadata.hasPendingWrites?"بيحفظ…":(got>=3?"متزامن ✓":(snap.metadata.fromCache?"أوفلاين، هيتزامن لما النت يرجع":"جاري التحميل…"))};
+  const fail=()=>{clearTimeout(timer);$("status").textContent="حصلت مشكلة في التحميل"};
+  const map=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+  const opt={includeMetadataChanges:true};
+  unsubs.push(db.collection("events").onSnapshot(opt,s=>{events=map(s);done(s);render()},fail));
+  unsubs.push(db.collection("payments").onSnapshot(opt,s=>{pays=map(s);done(s);render()},fail));
+  unsubs.push(db.collection("receipts").onSnapshot(opt,s=>{rcpts=map(s);done(s);render()},fail));
+}
+
+/* ---------- sign in ---------- */
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const err=$("l-err"); err.hidden=true; $("l-btn").disabled=true;
+  try{await firebase.auth().signInWithEmailAndPassword($("l-email").value.trim(),$("l-pass").value)}
+  catch(x){const c=x&&x.code||"";
+    err.textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"الإيميل أو الباسورد غلط.":
+      /too-many-requests/.test(c)?"محاولات كتير، استنى شوية وجرّب تاني.":/network/.test(c)?"مفيش نت، اتأكد من الاتصال.":"مقدرتش أدخل، جرّب تاني.";
+    err.hidden=false}
+  finally{$("l-btn").disabled=false}
+});
+$("signOutBtn").onclick=()=>firebase.auth().signOut();
+
+/* ---------- routing: #ev-<id> opens an event ---------- */
+function route(){
+  const h=location.hash.slice(1); current=h.startsWith("ev-")?h.slice(3):null;
+  filter="all"; $("afterCopy").hidden=true; render(); window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+function openEvent(id){location.hash="ev-"+id}
+$("backBtn").onclick=()=>{location.hash=""};
+
+/* ---------- render ---------- */
+function render(){
+  $("loginView").hidden=!needLogin;
+  if(needLogin){$("homeView").hidden=$("eventView").hidden=$("fab").hidden=true;return}
+  $("fab").hidden=false;
+  const ev=current&&events.find(e=>e.id===current);
+  if(current&&!ev&&events.length){current=null}
+  $("homeView").hidden=!!current; $("eventView").hidden=!current;
+  $("fab").textContent=current?"+ تسديد جديد":"+ إيفنت جديد";
+  current?renderEvent(ev):renderHome();
+}
+
+function renderHome(){
+  const pend=pays.filter(p=>!p.inExcel&&events.some(e=>e.id===p.eventId));
+  $("hEvents").textContent=fmt(events.length);
+  $("hTotal").textContent="إجمالي "+money(sum(pays));
+  $("hPend").textContent=money(sum(pend));
+  $("hPendCnt").textContent=fmt(pend.length)+" تسديد";
+  let left=0, gotAll=0;
+  events.forEach(ev=>{const g=sum(rcpts.filter(r=>r.eventId===ev.id));gotAll+=g;if(+ev.agreed>0)left+=Math.max(0,ev.agreed-g)});
+  $("hLeft").textContent="باقي "+money(left);
+  $("hGot").textContent="وصل "+money(gotAll)+" من العملاء";
+  const box=$("events"); box.replaceChildren();
+  if(!events.length){
+    const e=el("div","empty");e.append(el("b",null,"لسه مفيش إيفنتات"),el("span",null,"دوس «+ إيفنت جديد» تحت، واكتب اسم الإيفنت، وبعدها ادخل جوّاه وسجّل التسديدات."));
+    box.append(e);return;
+  }
+  const sorted=[...events].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  sorted.forEach(ev=>{
+    const mine=pays.filter(p=>p.eventId===ev.id); const pn=mine.filter(p=>!p.inExcel);
+    const card=el("button","ev"); card.type="button"; card.onclick=()=>openEvent(ev.id);
+    const top=el("div","top"); top.append(el("span","name",ev.name),el("span","total num","مصاريف "+money(sum(mine))));
+    const info=el("div","info");
+    info.append(el("span",null,[fmtDate(ev.date,true),ev.client,fmt(mine.length)+" تسديد"].filter(Boolean).join(" · ")));
+    info.append(pn.length?el("span","tag no",fmt(pn.length)+" لسه مادخلوش الإكسل"):el("span","tag yes",mine.length?"✓ كله اتدخل":"فاضي"));
+    card.append(top,info);
+    const got=sum(rcpts.filter(r=>r.eventId===ev.id));
+    if(+ev.agreed>0||got>0){
+      const cl=el("div","client-line"), rest=(+ev.agreed||0)-got;
+      cl.append(el("span",null,"العميل: وصل "+money(got)+(+ev.agreed>0?" من "+money(ev.agreed)+" · ":" ")));
+      if(+ev.agreed>0)cl.append(rest>0?el("b",null,"باقي "+money(rest)):el("b","ok","✓ خالص"));
+      card.append(cl);
+    }
+    box.append(card);
+  });
+}
+
+function visiblePays(){
+  return pays.filter(p=>p.eventId===current&&(filter==="all"||(filter==="yes"?p.inExcel:!p.inExcel)))
+    .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+}
+function renderEvent(ev){
+  if(!ev){$("evName").textContent="جاري التحميل…";$("evSub").textContent="";$("list").replaceChildren();return}
+  $("evName").textContent=ev.name;
+  $("evSub").textContent=[fmtDate(ev.date,true),ev.client].filter(Boolean).join(" · ")||"إيفنت";
+  renderAcct(ev);
+  const all=pays.filter(p=>p.eventId===ev.id), pn=all.filter(p=>!p.inExcel);
+  $("eTotal").textContent=money(sum(all)); $("eCnt").textContent=fmt(all.length)+" تسديد";
+  $("ePend").textContent=money(sum(pn)); $("ePendCnt").textContent=fmt(pn.length)+" تسديد";
+  document.querySelectorAll(".chip[data-f]").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.f===filter)));
+  const vis=visiblePays(); $("copyBtn").disabled=$("csvBtn").disabled=!vis.length;
+  const mb=$("markAllBtn"); mb.hidden=!all.length;
+  mb.textContent=pn.length?"✓ علّم الإيفنت كله اتدخل":"شيل علامة الإكسل من الكل";
+  const list=$("list"); list.replaceChildren();
+  if(!vis.length){
+    const e=el("div","empty");
+    e.append(el("b",null,all.length?"مفيش تسديدات بالفلتر ده":"لسه مفيش تسديدات في الإيفنت ده"),
+      el("span",null,all.length?"اختار «الكل» عشان تشوف الباقي.":"دوس «+ تسديد جديد» تحت وسجّل أول مبلغ دفعته."));
+    list.append(e);return;
+  }
+  vis.forEach(r=>{
+    const row=el("div","row"), main=el("div","main");
+    main.append(el("div","item",r.item||"—"));
+    const meta=el("div","meta"); meta.append(el("span",null,fmtDate(r.date)),el("span","method",r.method||""));
+    if(r.payee)meta.append(el("span",null,"← "+r.payee));
+    main.append(meta); if(r.notes)main.append(el("div","meta",r.notes));
+    const bottom=el("div","bottom");
+    const pill=el("button","pill "+(r.inExcel?"yes":"no"),r.inExcel?"✓ اتدخل الإكسل":"لسه مادخلش الإكسل");
+    pill.onclick=()=>putPay({...r,inExcel:!r.inExcel}).then(()=>toast(r.inExcel?"اتشالت العلامة":"اتعلّم إنه اتدخل")).catch(()=>toast("محصلش حفظ، جرّب تاني"));
+    const ed=el("button","edit","تعديل"); ed.onclick=()=>openPay(r);
+    bottom.append(pill,ed); row.append(main,el("div","amt num",money(r.amount)),bottom); list.append(row);
+  });
+}
+function renderAcct(ev){
+  const mine=rcpts.filter(r=>r.eventId===ev.id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
+  const agreed=+ev.agreed||0, got=sum(mine), rest=agreed-got;
+  $("aAgreed").textContent=agreed?money(agreed):"—";
+  $("aGot").textContent=money(got);
+  const L=$("aLeft"); L.className="v num "+(rest<0?"over":"left");
+  $("aLeftLbl").textContent=rest<0?"زيادة":"المتبقي";
+  L.textContent=agreed?(rest===0?"✓ خالص":money(Math.abs(rest))):"—";
+  if(rest===0&&agreed)L.className="v got num";
+  $("aBar").hidden=!agreed; $("aBarFill").style.width=(agreed?Math.min(100,got/agreed*100):0)+"%";
+  const h=$("aHint"); h.hidden=!!agreed; h.textContent="اكتب المبلغ المتفق عليه من «تعديل الإيفنت» عشان يحسبلك الباقي.";
+  const list=$("rlist"); list.replaceChildren(); list.hidden=!mine.length;
+  mine.forEach(r=>{
+    const b=el("button","rrow"); b.type="button"; b.onclick=()=>openR(r);
+    const l=el("span","l"); l.append(el("span",null,r.method||"دفعة"),el("small",null,[fmtDate(r.date,true),r.notes].filter(Boolean).join(" · ")));
+    b.append(l,el("span","a num","+ "+money(r.amount))); list.append(b);
+  });
+}
+document.querySelectorAll(".chip[data-f]").forEach(c=>c.onclick=()=>{filter=c.dataset.f;render()});
+
+/* ---------- client receipt form ---------- */
+function drawRMethods(){$("rMethods").replaceChildren(...METHODS.map(m=>{const b=el("button","chip",m);b.type="button";b.setAttribute("aria-pressed",String(m===rMethod));b.onclick=()=>{rMethod=m;drawRMethods()};return b}))}
+function openR(r){
+  editR=r||null; const ev=events.find(e=>e.id===current);
+  $("rFormTitle").textContent=(r?"تعديل دفعة":"دفعة وصلت")+(ev?" – "+ev.name:"");
+  const rest=ev?Math.max(0,(+ev.agreed||0)-sum(rcpts.filter(x=>x.eventId===ev.id))):0;
+  $("r-amount").value=r?r.amount:""; $("r-amount").placeholder=(!r&&rest)?"الباقي "+rest:"";
+  $("r-date").value=r?r.date:today(); $("r-notes").value=r?(r.notes||""):"";
+  rMethod=r?(r.method||METHODS[1]):METHODS[1]; drawRMethods();
+  $("rDel").hidden=!r; $("rDelConfirm").hidden=true; $("rSheet").hidden=false; setTimeout(()=>$("r-amount").focus(),50);
+}
+const closeR=()=>{$("rSheet").hidden=true;editR=null};
+$("addRcptBtn").onclick=()=>openR(null);
+$("rCancel").onclick=closeR;
+$("rSheet").addEventListener("click",e=>{if(e.target===$("rSheet"))closeR()});
+$("rForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const amount=parseFloat($("r-amount").value); if(!(amount>0)){toast("اكتب المبلغ");return}
+  const wasEdit=!!editR;
+  const r={id:editR?editR.id:newId(),eventId:editR?editR.eventId:current,amount,date:$("r-date").value||today(),
+    method:rMethod,notes:$("r-notes").value.trim(),createdAt:editR?(editR.createdAt||Date.now()):Date.now()};
+  $("rSave").disabled=true;
+  try{await putRcpt(r);closeR();toast(wasEdit?"اتعدّلت":"اتسجّلت الدفعة ✓")}catch(err){toast("محصلش حفظ، جرّب تاني")}
+  finally{$("rSave").disabled=false}
+});
+$("rDel").onclick=()=>{$("rDelConfirm").hidden=false};
+$("rDelNo").onclick=()=>{$("rDelConfirm").hidden=true};
+$("rDelYes").onclick=async()=>{if(!editR)return;try{await delRcpt(editR.id);closeR();toast("اتمسحت")}catch(e){toast("محصلش مسح")}};
+
+/* ---------- FAB ---------- */
+$("fab").onclick=()=>current?openPay(null):openEv(null);
+
+/* ---------- event form ---------- */
+function openEv(ev){
+  editEv=ev||null; $("evFormTitle").textContent=ev?"تعديل الإيفنت":"إيفنت جديد";
+  $("e-name").value=ev?ev.name:""; $("e-date").value=ev?(ev.date||""):today(); $("e-client").value=ev?(ev.client||""):""; $("e-agreed").value=ev&&ev.agreed?ev.agreed:"";
+  $("evDel").hidden=!ev; $("evDelConfirm").hidden=true; $("evSheet").hidden=false; setTimeout(()=>$("e-name").focus(),50);
+}
+const closeEv=()=>{$("evSheet").hidden=true;editEv=null};
+$("evEditBtn").onclick=()=>openEv(events.find(e=>e.id===current));
+$("evCancel").onclick=closeEv;
+$("evSheet").addEventListener("click",e=>{if(e.target===$("evSheet"))closeEv()});
+$("evForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const name=$("e-name").value.trim(); if(!name){toast("اكتب اسم الإيفنت");return}
+  const isNew=!editEv;
+  const r={id:editEv?editEv.id:newId(),name,date:$("e-date").value,client:$("e-client").value.trim(),agreed:parseFloat($("e-agreed").value)||0,createdAt:editEv?(editEv.createdAt||Date.now()):Date.now()};
+  $("evSave").disabled=true;
+  try{await putEvent(r);closeEv();if(isNew){toast("اتعمل الإيفنت ✓");openEvent(r.id)}else toast("اتعدّل")}
+  catch(err){toast("محصلش حفظ، جرّب تاني")} finally{$("evSave").disabled=false}
+});
+$("evDel").onclick=()=>{const n=pays.filter(p=>p.eventId===editEv.id).length+rcpts.filter(r=>r.eventId===editEv.id).length;
+  $("evDelMsg").textContent=n?"هيتمسح الإيفنت و"+fmt(n)+" تسديد ودفعة جوّاه. مش هينفع ترجّعهم.":"تمسح الإيفنت ده؟ مش هينفع ترجّعه.";
+  $("evDelConfirm").hidden=false};
+$("evDelNo").onclick=()=>{$("evDelConfirm").hidden=true};
+$("evDelYes").onclick=async()=>{const id=editEv.id;$("evDelYes").disabled=true;
+  try{await delEvent(id);closeEv();location.hash="";toast("اتمسح الإيفنت")}catch(e){toast("محصلش مسح")}finally{$("evDelYes").disabled=false}};
+
+/* ---------- payment form ---------- */
+function drawMethods(){$("methods").replaceChildren(...METHODS.map(m=>{const b=el("button","chip",m);b.type="button";b.setAttribute("aria-pressed",String(m===method));b.onclick=()=>{method=m;drawMethods()};return b}))}
+function openPay(r){
+  editPay=r||null; const ev=events.find(e=>e.id===current);
+  $("pFormTitle").textContent=(r?"تعديل تسديد":"تسديد جديد")+(ev?" – "+ev.name:"");
+  $("f-amount").value=r?r.amount:""; $("f-date").value=r?r.date:today();
+  $("f-item").value=r?r.item:""; $("f-payee").value=r?(r.payee||""):""; $("f-notes").value=r?(r.notes||""):"";
+  $("f-excel").checked=r?!!r.inExcel:false; method=r?(r.method||METHODS[0]):METHODS[0];
+  $("pDel").hidden=!r; $("pDelConfirm").hidden=true; drawMethods();
+  $("pSheet").hidden=false; setTimeout(()=>$("f-amount").focus(),50);
+}
+const closePay=()=>{$("pSheet").hidden=true;editPay=null};
+$("pCancel").onclick=closePay;
+$("pSheet").addEventListener("click",e=>{if(e.target===$("pSheet"))closePay()});
+$("pForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const amount=parseFloat($("f-amount").value); if(!(amount>0)){toast("اكتب المبلغ");return}
+  const wasEdit=!!editPay;
+  const r={id:editPay?editPay.id:newId(),eventId:editPay?editPay.eventId:current,amount,date:$("f-date").value||today(),
+    item:$("f-item").value.trim(),method,payee:$("f-payee").value.trim(),notes:$("f-notes").value.trim(),
+    inExcel:$("f-excel").checked,createdAt:editPay?(editPay.createdAt||Date.now()):Date.now()};
+  $("pSave").disabled=true;
+  try{await putPay(r);closePay();toast(wasEdit?"اتعدّل":"اتسجّل ✓")}catch(err){toast("محصلش حفظ، جرّب تاني")}
+  finally{$("pSave").disabled=false}
+});
+$("pDel").onclick=()=>{$("pDelConfirm").hidden=false};
+$("pDelNo").onclick=()=>{$("pDelConfirm").hidden=true};
+$("pDelYes").onclick=async()=>{if(!editPay)return;try{await delPay(editPay.id);closePay();toast("اتمسح")}catch(e){toast("محصلش مسح")}};
+
+/* ---------- export (current event) ---------- */
+const HEAD=["التاريخ","الإيفنت","البند","المبلغ","طريقة السداد","اتدفع لمين","ملاحظات","اتدخل الإكسل"];
+const evName=()=>{const e=events.find(x=>x.id===current);return e?e.name:""};
+const cells=r=>[r.date,evName(),r.item,r.amount,r.method,r.payee||"",r.notes||"",r.inExcel?"أيوه":"لا"];
+function showMarkPrompt(ids,extra){
+  const box=$("afterCopy"); box.replaceChildren(); if(extra)box.append(extra);
+  const pend=ids.filter(id=>{const r=pays.find(x=>x.id===id);return r&&!r.inExcel});
+  if(pend.length){
+    box.append(el("span",null,"بعد ما تلزقهم في الإكسل، تعلّم الـ "+fmt(pend.length)+" تسديد دول إنهم اتدخلوا؟"));
+    const a=el("div","actions"),y=el("button","btn primary","أيوه علّمهم"),n=el("button","btn","بعدين");
+    y.onclick=async()=>{y.disabled=true;for(const id of pend){const r=pays.find(x=>x.id===id);if(r)try{await putPay({...r,inExcel:true})}catch(e){}}box.hidden=true;toast("اتعلّموا ✓")};
+    n.onclick=()=>box.hidden=true; a.append(y,n); box.append(a);
+  }else{const n=el("button","btn","تمام");n.onclick=()=>box.hidden=true;box.append(n)}
+  box.hidden=false;
+}
+$("markAllBtn").onclick=()=>{
+  const all=pays.filter(p=>p.eventId===current), pn=all.filter(p=>!p.inExcel);
+  const toYes=pn.length>0, targets=toYes?pn:all;
+  const box=$("afterCopy"); box.replaceChildren();
+  box.append(el("span",null,toYes?"تعلّم الـ "+fmt(pn.length)+" تسديد اللي لسه مادخلوش إنهم اتدخلوا الإكسل؟"
+                                 :"تشيل علامة «اتدخل الإكسل» من الـ "+fmt(all.length)+" تسديد؟"));
+  const a=el("div","actions"),y=el("button","btn primary",toYes?"أيوه علّمهم":"أيوه شيلها"),n=el("button","btn","لا");
+  y.onclick=async()=>{y.disabled=true;let bad=0;
+    for(const r of targets){try{await putPay({...r,inExcel:toYes})}catch(e){bad++}}
+    box.hidden=true;toast(bad?"فيه "+fmt(bad)+" محصلش حفظ، جرّب تاني":(toYes?"الإيفنت كله اتعلّم ✓":"اتشالت العلامة"))};
+  n.onclick=()=>box.hidden=true; a.append(y,n); box.append(a); box.hidden=false;
+};
+$("copyBtn").onclick=()=>{
+  const vis=visiblePays(), clean=v=>String(v).replace(/[\t\n\r]+/g," ");
+  const tsv=[HEAD,...vis.map(cells)].map(r=>r.map(clean).join("\t")).join("\n"), ids=vis.map(r=>r.id);
+  const fallback=()=>{const ta=el("textarea","copybox");ta.value=tsv;ta.readOnly=true;
+    const w=el("div");w.append(el("span",null,"النسخ التلقائي مش شغال هنا. علّم النص ده كله وانسخه:"),ta);
+    showMarkPrompt(ids,w);setTimeout(()=>{ta.focus();ta.select()},50)};
+  try{navigator.clipboard.writeText(tsv).then(()=>{toast("اتنسخ، الزقه في الإكسل");showMarkPrompt(ids)},fallback)}catch(e){fallback()}
+};
+$("csvBtn").onclick=async()=>{
+  const vis=visiblePays(), q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv="﻿"+[HEAD,...vis.map(cells)].map(r=>r.map(q).join(",")).join("\r\n");
+  const safe=evName().replace(/[\\/:*?"<>|]+/g," ").trim()||"event";
+  try{const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download=safe+" - "+today()+".csv";document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);showMarkPrompt(vis.map(r=>r.id))}
+  catch(e){toast("التنزيل مش شغال هنا، استخدم النسخ")}
+};
+
+init();
+})();
+</script>
+
+</body>
+</html>
