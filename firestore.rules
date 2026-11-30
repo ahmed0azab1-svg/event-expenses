@@ -1,9 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in user can read and write only their own data.
+    function signedIn() { return request.auth != null; }
+    function teamPath() { return /databases/$(database)/documents/team/main; }
+    function memberPath() { return /databases/$(database)/documents/team/main/members/$(request.auth.uid); }
+    function isOwner() { return signedIn() && exists(teamPath()) && get(teamPath()).data.owner == request.auth.uid; }
+    function isMember() { return signedIn() && exists(memberPath()) && get(memberPath()).data.active == true; }
+    function isAdmin() { return isOwner() || (isMember() && get(memberPath()).data.role == "admin"); }
+
+    // Old private data from before the team update. Kept as a backup; only its owner can reach it.
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Team settings. The first signed-in account claims ownership once.
+    match /team/main {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if isOwner() && request.resource.data.owner == resource.data.owner;
+    }
+
+    // Team members: everyone on the team can see the list; admins add, disable or change people.
+    // Nobody but the owner can change the owner's own entry.
+    match /team/main/members/{uid} {
+      allow read: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow create, update, delete: if isOwner() || (isAdmin() && uid != get(teamPath()).data.owner);
+    }
+
+    // Shared data: events, payments, receipts, attachments.
+    match /team/main/{col}/{id} {
+      allow read, write: if col != "members" && isMember();
     }
   }
 }
