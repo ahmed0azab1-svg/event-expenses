@@ -69,7 +69,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 /* event folders */
 .events{display:flex;flex-direction:column;gap:10px}
 .ev{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;
-  text-align:right;font:inherit;color:inherit;cursor:pointer;width:100%}
+  text-align:start;font:inherit;color:inherit;cursor:pointer;width:100%}
 .ev:hover{border-color:var(--accent)}
 .ev .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .ev .name{font-family:var(--f-display);font-weight:700;font-size:1.05rem;overflow-wrap:anywhere;min-width:0}
@@ -86,7 +86,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .row .main{min-width:0}
 .row .item{font-weight:600;overflow-wrap:anywhere}
 .row .meta{font-size:.8rem;color:var(--muted);display:flex;gap:4px 10px;flex-wrap:wrap}
-.row .amt{font-family:var(--f-display);font-weight:700;font-size:1.05rem;text-align:left}
+.row .amt{font-family:var(--f-display);font-weight:700;font-size:1.05rem;text-align:end}
 .row .bottom{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .pill{border:0;font:inherit;font-size:.78rem;font-weight:600;border-radius:999px;padding:4px 10px;cursor:pointer}
 .pill.no{background:var(--pending-bg);color:var(--pending)}
@@ -130,7 +130,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .bar > i{display:block;height:100%;background:var(--done);border-radius:999px}
 .rlist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .rrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);
-  background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit;text-align:right;cursor:pointer;width:100%}
+  background:none;border-left:0;border-right:0;border-top:0;font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%}
 .rrow:last-child{border-bottom:0}
 .rrow .l{min-width:0;display:flex;flex-direction:column}
 .rrow .l small{color:var(--muted);font-size:.78rem}
@@ -159,10 +159,17 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .mrow{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .mrow .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .mrow .h b{overflow-wrap:anywhere}
-.mrow .e{font-size:.82rem;color:var(--muted);direction:ltr;text-align:right;overflow-wrap:anywhere}
+.mrow .e{font-size:.82rem;color:var(--muted);text-align:start;overflow-wrap:anywhere}
 .mrow.off{opacity:.6}
 .tag.admin{background:var(--bg);color:var(--accent)}
 .tag.off{background:var(--pending-bg);color:var(--danger)}
+.photo-view iframe{width:100%;max-width:900px;height:72vh;border:0;border-radius:10px;background:#fff}
+.photo-view .actions{justify-content:center}
+.perms{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.perms .check{font-weight:400;font-size:.88rem}
+.perms .check input{width:18px;height:18px}
+.perms-h{font-size:.78rem;color:var(--muted)}
+.ev-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .copybox{width:100%;height:120px;font-family:ui-monospace,monospace;font-size:.75rem;direction:ltr}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 </style>
@@ -181,6 +188,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <p class="hint" id="l-note" hidden></p>
       <p class="err" id="l-err" hidden></p>
       <button type="submit" class="btn primary" id="l-btn">دخول</button>
+      <button type="button" class="signout" id="langBtn2"></button>
     </form>
   </div>
 </div>
@@ -193,12 +201,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <p class="sub" id="hello">اعمل إيفنت، وادخل جوّاه سجّل كل تسديد.</p>
     </div>
     <div class="top-side"><span class="status" id="status">جاري التحميل…</span>
-      <div class="top-links"><button class="signout" id="teamBtn" hidden>الفريق</button><button class="signout" id="myPassBtn" hidden>باسوردي</button><button class="signout" id="signOutBtn" hidden>خروج</button></div></div>
+      <div class="top-links"><button class="signout" id="teamBtn" hidden>الفريق</button><button class="signout" id="myPassBtn" hidden>باسوردي</button><button class="signout" id="signOutBtn" hidden>خروج</button><button class="signout" id="langBtn"></button></div></div>
   </div>
   <div class="summary">
     <div class="tile"><div class="lbl">الإيفنتات</div><div class="val num" id="hEvents">0</div><div class="meta" id="hTotal">0 ج.م</div></div>
     <div class="tile pending"><div class="lbl">لسه مادخلش الإكسل</div><div class="val num" id="hPend">0</div><div class="meta" id="hPendCnt">0 تسديد</div></div>
-    <div class="tile wide"><div class="lbl">فلوس العملاء</div><div class="val num" id="hLeft">0</div><div class="meta" id="hGot">وصل 0 ج.م</div></div>
+    <div class="tile wide" id="hMoneyTile"><div class="lbl">فلوس العملاء</div><div class="val num" id="hLeft">0</div><div class="meta" id="hGot">وصل 0 ج.م</div></div>
   </div>
   <div id="events" class="events"></div>
 </div>
@@ -211,9 +219,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <h1 id="evName"></h1>
       <p class="sub" id="evSub"></p>
     </div>
-    <button class="btn small" id="evEditBtn">تعديل الإيفنت</button>
+    <div class="ev-actions"><button class="btn small" id="quoteBtn" hidden>📄 عرض السعر</button><button class="btn small" id="evEditBtn">تعديل الإيفنت</button></div>
   </div>
-  <section class="acct" aria-labelledby="acctH">
+  <div class="confirm" id="quoteMissing" hidden><span>⚠️ ناقص عرض السعر النهائي المتفق عليه للإيفنت ده.</span><div class="actions"><button class="btn small primary" id="quoteMissingBtn">ارفع عرض السعر</button></div></div>
+  <section class="acct" id="acctBox" aria-labelledby="acctH">
     <div class="acct-h"><h2 id="acctH">حساب العميل</h2><button class="btn small primary" id="addRcptBtn">+ دفعة وصلت</button></div>
     <div class="nums3">
       <div><div class="lbl">المتفق عليه</div><div class="v num" id="aAgreed">—</div></div>
@@ -282,7 +291,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <div class="field"><label for="e-date">تاريخ الإيفنت</label><input id="e-date" type="date"></div>
       <div class="field"><label for="e-client">العميل (اختياري)</label><input id="e-client" placeholder="اسم الشركة"></div>
     </div>
-    <div class="field"><label for="e-agreed">إجمالي المتفق عليه مع العميل (ج.م)</label><input id="e-agreed" type="number" inputmode="decimal" step="0.01" min="0" placeholder="مثلاً: 100000"></div>
+    <div class="field" id="eAgreedBox"><label for="e-agreed">إجمالي المتفق عليه مع العميل (ج.م)</label><input id="e-agreed" type="number" inputmode="decimal" step="0.01" min="0" placeholder="مثلاً: 100000"></div>
+    <div class="field photo-field" id="eQuoteBox"><label>عرض السعر النهائي المتفق عليه (PDF أو صورة) – لازم</label></div>
+    <p class="err" id="e-err" hidden></p>
     <div id="evDelConfirm" class="confirm" hidden>
       <span id="evDelMsg"></span>
       <div class="actions"><button type="button" class="btn danger" id="evDelYes">أيوه امسح</button><button type="button" class="btn" id="evDelNo">لا</button></div>
@@ -354,7 +365,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
     </div>
   </form>
 </div>
-<div class="photo-view" id="photoView" hidden><img id="photoImg" alt="صورة التحويل"><button class="btn" id="photoClose">قفل</button></div>
+<div class="photo-view" id="photoView" hidden>
+  <img id="photoImg" alt="صورة التحويل">
+  <iframe id="pdfFrame" title="الملف" hidden></iframe>
+  <div class="actions"><a class="btn" id="fileOpen" target="_blank" rel="noopener" hidden>فتح الملف</a><button class="btn" id="photoClose">قفل</button></div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -362,22 +377,311 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
+/* English strings: key = the Arabic text in the page, value = its English version. */
+window.EVX_EN={
+" (انت)": " (you)",
+" تسديد": " payments",
+" تسديد اللي لسه مادخلوش إنهم اتدخلوا الإكسل؟": " payments not yet in Excel as entered?",
+" تسديد دول إنهم اتدخلوا؟": " payments as entered in Excel?",
+" تسديد ودفعة جوّاه. مش هينفع ترجّعهم.": " payments and receipts inside it will be deleted. This can't be undone.",
+" تسديد؟": " payments?",
+" ج.م": " EGP",
+" لسه مادخلوش الإكسل": " not in Excel yet",
+" محصلش حفظ، جرّب تاني": " failed to save, try again",
+" من ": " of ",
+" من العملاء": " from clients",
+" من كل الأجهزة": " out of all devices",
+" موقوف": " Suspended",
+" ✓ ابعتله الإيميل والباسورد": " ✓ Send them the email and password",
+") للمساحة المشتركة ✓": ") to the shared space ✓",
+"+ إيفنت جديد": "+ New event",
+"+ تسديد جديد": "+ New payment",
+"+ دفعة وصلت": "+ Payment received",
+"0 تسديد": "0 payments",
+"0 ج.م": "0 EGP",
+"6 حروف على الأقل": "At least 6 characters",
+"أهلاً ": "Hi ",
+"أوفلاين، هيتزامن لما النت يرجع": "Offline, will sync when back online",
+"أي حد تضيفه هنا يقدر يدخل ويشوف ويسجّل في كل الإيفنتات.": "Anyone you add here can sign in, see and record in all events.",
+"أيوه": "Yes",
+"أيوه امسح": "Yes, delete",
+"أيوه شيلها": "Yes, remove it",
+"أيوه علّمهم": "Yes, mark them",
+"إجمالي ": "Total ",
+"إجمالي المتفق عليه مع العميل (ج.م)": "Total agreed with the client (EGP)",
+"إجمالي المصاريف": "Total expenses",
+"إضافة": "Add",
+"إضافة حسابات جديدة مقفولة في Firebase.": "Creating new accounts is turned off in Firebase.",
+"إضافة شخص": "Add a person",
+"إلغاء": "Cancel",
+"إنستاباي": "InstaPay",
+"إيفنت": "Event",
+"إيفنت جديد": "New event",
+"إيقاف الحساب": "Suspend account",
+"ابعتله لينك باسورد جديد": "Send password reset link",
+"اتبعت. لو مش لاقيه، يدوّر في Spam أو Junk": "Sent. If it's not there, check Spam or Junk",
+"اتحفظت الصلاحية ✓": "Permission saved ✓",
+"اتدخل الإكسل": "In Excel",
+"اتدخل على الإكسل": "Entered in Excel",
+"اتدفع لمين": "Paid to",
+"اتدفع لمين (اختياري)": "Paid to (optional)",
+"اتسجّل ✓": "Saved ✓",
+"اتسجّلت الدفعة ✓": "Payment saved ✓",
+"اتسدد إزاي": "Paid by",
+"اتشالت العلامة": "Mark removed",
+"اتضاف ": "Added ",
+"اتعدّل": "Updated",
+"اتعدّلت": "Updated",
+"اتعلّم إنه اتدخل": "Marked as entered",
+"اتعلّموا ✓": "Marked ✓",
+"اتعمل الإيفنت ✓": "Event created ✓",
+"اتعمل خروج لـ ": "Signed ",
+"اتعملك خروج لأن الباسورد اتغيّر أو المدير طلب خروج من كل الأجهزة. ادخل تاني بالباسورد الجديد.": "You were signed out because the password changed or an admin signed you out of all devices. Sign in again with the new password.",
+"اتغيّر الاسم ✓": "Name changed ✓",
+"اتغيّر الباسورد ✓ والأجهزة التانية اتعملها خروج": "Password changed ✓ Other devices were signed out",
+"اتغيّرت الصلاحية": "Role changed",
+"اتفعّل": "Activated",
+"اتمسح": "Deleted",
+"اتمسح الإيفنت": "Event deleted",
+"اتمسحت": "Deleted",
+"اتنسخ، الزقه في الإكسل": "Copied, paste it into Excel",
+"اتنقلت بياناتك (": "Moved your data (",
+"اتوقف": "Suspended",
+"اختار «الكل» عشان تشوف الباقي.": "Choose “All” to see the rest.",
+"ادخل بالإيميل والباسورد بتوعك.": "Sign in with your email and password.",
+"ارفع عرض السعر": "Upload the quote",
+"اسم الإيفنت": "Event name",
+"اسم الشركة": "Company name",
+"اطلب من صاحب الأبلكيشن يضيفك أو يفعّل حسابك من صفحة «الفريق».": "Ask the app owner to add you or activate your account from the “Team” page.",
+"اعمل إيفنت، وادخل جوّاه سجّل كل تسديد.": "Create an event, then record every payment inside it.",
+"اكتب اسم الإيفنت": "Enter the event name",
+"اكتب الاسم": "Enter the name",
+"اكتب الباسورد الجديد تاني": "Repeat the new password",
+"اكتب المبلغ": "Enter the amount",
+"اكتب المبلغ المتفق عليه من «تعديل الإيفنت» عشان يحسبلك الباقي.": "Enter the agreed amount in “Edit event” to calculate what's left.",
+"الإيفنت": "Event",
+"الإيفنت كله اتعلّم ✓": "Whole event marked ✓",
+"الإيفنتات": "Events",
+"الإيميل": "Email",
+"الإيميل أو الباسورد غلط.": "Wrong email or password.",
+"الإيميل ده عليه حساب قبل كده.": "This email already has an account.",
+"الإيميل مكتوب غلط.": "The email is not valid.",
+"الاسم": "Name",
+"الباسورد": "Password",
+"الباسورد الجديد": "New password",
+"الباسورد الجديد ضعيف.": "The new password is too weak.",
+"الباسورد الجديد لازم 6 حروف على الأقل.": "The new password must be at least 6 characters.",
+"الباسورد الجديد مش زي بعضه في الخانتين.": "The two new passwords don't match.",
+"الباسورد الحالي": "Current password",
+"الباسورد الحالي غلط.": "The current password is wrong.",
+"الباسورد ضعيف، خليه 6 حروف أو أكتر.": "Password too weak, use 6 characters or more.",
+"الباسورد لازم 6 حروف على الأقل.": "Password must be at least 6 characters.",
+"الباقي ": "Remaining ",
+"البند": "Item",
+"البند / اتدفع في إيه": "Item / what it was for",
+"التاريخ": "Date",
+"التنزيل مش شغال هنا، استخدم النسخ": "Download doesn't work here, use Copy",
+"الحسابات": "Accounts",
+"الصلاحيات": "Permissions",
+"الصلاحية": "Role",
+"الصورة كبيرة قوي، جرّب سكرين شوت": "Image too large, try a screenshot",
+"العميل (اختياري)": "Client (optional)",
+"العميل: وصل ": "Client: received ",
+"الفريق": "Team",
+"الكل": "All",
+"المبلغ": "Amount",
+"المبلغ (ج.م)": "Amount (EGP)",
+"المتبقي": "Remaining",
+"المتفق عليه": "Agreed",
+"المصاريف اللي اتدفعت": "Expenses paid",
+"الملف": "File",
+"الملف أكبر من 10 ميجا، صغّره وجرّب تاني": "The file is over 10 MB, compress it and try again",
+"الملف مش موجود": "File not found",
+"المورد أو الشخص": "Supplier or person",
+"النسخ التلقائي مش شغال هنا. علّم النص ده كله وانسخه:": "Auto-copy doesn't work here. Select all this text and copy it:",
+"باسوردي": "My password",
+"باقي ": "Remaining ",
+"بعد التغيير، أي جهاز تاني داخل بحسابك هيتعمله خروج على طول ويدخل بالباسورد الجديد.": "After the change, any other device signed in to your account is signed out right away and must use the new password.",
+"بعد ما تلزقهم في الإكسل، تعلّم الـ ": "After pasting into Excel, mark these ",
+"بعدين": "Later",
+"بيجهّز الصورة…": "Preparing image…",
+"بيحفظ…": "Saving…",
+"بيضيف…": "Adding…",
+"بينقل بياناتك القديمة…": "Moving your old data…",
+"تاريخ الإيفنت": "Event date",
+"تحويل بنكي": "Bank transfer",
+"تسديد جديد": "New payment",
+"تشيل علامة «اتدخل الإكسل» من الـ ": "Remove the “In Excel” mark from the ",
+"تعديل": "Edit",
+"تعديل الإيفنت": "Edit event",
+"تعديل الاسم": "Rename",
+"تعديل تسديد": "Edit payment",
+"تعديل دفعة": "Edit receipt",
+"تعلّم الـ ": "Mark the ",
+"تغيير الباسورد بتاعي": "Change my password",
+"تفعيل الحساب": "Activate account",
+"تمام": "OK",
+"تمسح الإيفنت ده؟ مش هينفع ترجّعه.": "Delete this event? This can't be undone.",
+"تمسح التسديد ده؟ مش هينفع ترجّعه.": "Delete this payment? This can't be undone.",
+"تمسح الدفعة دي؟ مش هينفع ترجّعها.": "Delete this receipt? This can't be undone.",
+"تنزيل CSV": "Download CSV",
+"جاري التحميل…": "Loading…",
+"حالة الإكسل": "Excel status",
+"حساب العميل": "Client account",
+"حسابك مش مفعّل": "Your account isn't active",
+"حصلت مشكلة في التحميل": "Loading failed",
+"حفظ": "Save",
+"خروج": "Sign out",
+"خروج من كل الأجهزة": "Sign out of all devices",
+"خليه عضو": "Make member",
+"خليه مدير": "Make admin",
+"دخول": "Sign in",
+"دفتر تسديدات الإيفنتات": "Event Payments Ledger",
+"دفعة": "Payment",
+"دفعة وصلت": "Payment received",
+"دفعة وصلت من العميل": "Payment received from client",
+"دوس «+ إيفنت جديد» تحت، واكتب اسم الإيفنت، وبعدها ادخل جوّاه وسجّل التسديدات.": "Tap “+ New event” below, enter the event name, then open it and record payments.",
+"دوس «+ تسديد جديد» تحت وسجّل أول مبلغ دفعته.": "Tap “+ New payment” below and record the first amount you paid.",
+"رقم الإيصال، رقم التحويل…": "Receipt number, transfer number…",
+"رقم التحويل، مين اللي حوّل…": "Transfer number, who sent it…",
+"زيادة": "Overpaid",
+"سجّله ": "Added by ",
+"سجّلها ": "Added by ",
+"شيك": "Cheque",
+"شيل الصورة": "Remove photo",
+"شيل علامة الإكسل من الكل": "Remove Excel mark from all",
+"صاحب الأبلكيشن": "App owner",
+"صورة التحويل": "Transfer photo",
+"صورة التحويل (اختياري)": "Transfer photo (optional)",
+"صورة التحويل / الإيصال (اختياري)": "Transfer / receipt photo (optional)",
+"طريقة السداد": "Payment method",
+"عرض السعر": "Quote",
+"عرض السعر النهائي المتفق عليه (PDF أو صورة) – لازم": "Final agreed quote (PDF or photo) – required",
+"عضو": "Member",
+"غيّر الباسورد": "Change password",
+"فاضي": "Empty",
+"فتح الملف": "Open file",
+"فلوس العملاء": "Client money",
+"فودافون كاش": "Vodafone Cash",
+"فيزا": "Visa",
+"فيه ": "",
+"قفل": "Close",
+"كاش": "Cash",
+"كل الصلاحيات": "All permissions",
+"لا": "No",
+"لازم ترفع عرض السعر النهائي المتفق عليه (PDF أو صورة).": "You must upload the final agreed quote (PDF or photo).",
+"لازم ملف PDF أو صورة": "Must be a PDF or an image",
+"لسه مادخلش": "Not in Excel",
+"لسه مادخلش الإكسل": "Not in Excel yet",
+"لسه مفيش إيفنتات": "No events yet",
+"لسه مفيش تسديدات في الإيفنت ده": "No payments in this event yet",
+"متزامن ✓": "Synced ✓",
+"مثلاً: 100000": "e.g. 100000",
+"مثلاً: إطلاق منتج – فندق الماسة": "e.g. Product launch – Almasa Hotel",
+"مثلاً: عربون الساوند سيستم": "e.g. Sound system deposit",
+"مثلاً: محمد": "e.g. Mohamed",
+"محاولات كتير، استنى شوية وجرّب تاني.": "Too many attempts, wait a bit and try again.",
+"محاولات كتير، استنى شوية.": "Too many attempts, wait a bit.",
+"محصلش حفظ، جرّب تاني": "Couldn't save, try again",
+"محصلش مسح": "Couldn't delete",
+"محفوظ على الجهاز ده بس": "Saved on this device only",
+"مدير": "Admin",
+"مدير (يضيف ناس)": "Admin (adds people)",
+"مسح": "Delete",
+"مسح الإيفنت": "Delete event",
+"مش قادر يوصل للبيانات دلوقتي": "Can't reach the data right now",
+"مصاريف ": "Expenses ",
+"معاينة الصورة": "Photo preview",
+"معاينة عرض السعر": "Quote preview",
+"مفيش تسديدات بالفلتر ده": "No payments match this filter",
+"مفيش نت.": "No internet.",
+"مفيش نت، اتأكد من الاتصال.": "No internet, check your connection.",
+"مقدرتش أبعت، جرّب تاني": "Couldn't send, try again",
+"مقدرتش أحمّل الملف": "Couldn't load the file",
+"مقدرتش أدخل، جرّب تاني.": "Couldn't sign in, try again.",
+"مقدرتش أضيفه، جرّب تاني.": "Couldn't add them, try again.",
+"مقدرتش أغيّر، جرّب تاني": "Couldn't change it, try again",
+"مقدرتش أغيّر، جرّب تاني.": "Couldn't change it, try again.",
+"مقدرتش أفتح الصورة دي": "Couldn't open this image",
+"مقدرتش أفتح الملف ده": "Couldn't open this file",
+"مقدرتش، جرّب تاني": "Couldn't do it, try again",
+"ملاحظات": "Notes",
+"ملاحظات (اختياري)": "Notes (optional)",
+"نسخ الجدول للإكسل": "Copy table for Excel",
+"نقل البيانات القديمة ماخلصش، هيكمّل المرة الجاية": "Moving old data didn't finish, it will continue next time",
+"هيتمسح الإيفنت و": "The event and its ",
+"وصل": "Received",
+"وصل ": "Received ",
+"وصل 0 ج.م": "Received 0 EGP",
+"وصلت إزاي": "Received by",
+"يشوف حساب العميل وعرض السعر ويسجّل دفعات العميل": "Sees the client account and quote, records client payments",
+"يضيف إيفنت جديد": "Adds new events",
+"يعدّل بيانات الإيفنت (الاسم والتاريخ والعميل)": "Edits event details (name, date, client)",
+"يمسح إيفنت": "Deletes events",
+"يمسح تسديدات ودفعات": "Deletes payments and receipts",
+"→ كل الإيفنتات": "← All events",
+"⚠️ ناقص عرض السعر": "⚠️ Quote missing",
+"⚠️ ناقص عرض السعر النهائي المتفق عليه للإيفنت ده.": "⚠️ This event is missing its final agreed quote.",
+"✓ اتدخل الإكسل": "✓ In Excel",
+"✓ خالص": "✓ Paid in full",
+"✓ علّم الإيفنت كله اتدخل": "✓ Mark whole event entered",
+"✓ كله اتدخل": "✓ All entered",
+"📄 ارفع عرض السعر": "📄 Upload quote",
+"📄 عرض السعر": "📄 Quote",
+"📄 غيّر الملف": "📄 Replace file",
+"📎 الصورة": "📎 Photo",
+"📷 ضيف صورة": "📷 Add photo",
+"📷 غيّر الصورة": "📷 Change photo"
+};
+</script>
+<script>
 (function(){
+/* ---------- language (Arabic default, English optional; saved per device) ---------- */
+let LANG="ar"; try{LANG=localStorage.getItem("evx-lang")==="en"?"en":"ar"}catch(e){}
+const EN=window.EVX_EN||{};
+const tr=s=>(LANG==="en"&&(s in EN))?EN[s]:s;
+function translatePage(){
+  if(LANG!=="en")return;
+  document.documentElement.lang="en"; document.documentElement.dir="ltr";
+  document.querySelectorAll('[dir="rtl"]').forEach(e=>e.setAttribute("dir","ltr"));
+  document.title=tr(document.title);
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const nodes=[]; while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{if(n.parentElement&&/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName))return;
+    const t=n.nodeValue.trim(); if(t&&(t in EN))n.nodeValue=n.nodeValue.replace(t,EN[t])});
+  document.querySelectorAll("[placeholder],[aria-label],[alt],[title]").forEach(e=>{
+    ["placeholder","aria-label","alt","title"].forEach(a=>{const v=e.getAttribute(a);if(v&&(v in EN))e.setAttribute(a,EN[v])})});
+}
+translatePage();
+function setLang(l){try{localStorage.setItem("evx-lang",l)}catch(e){} location.reload()}
+["langBtn","langBtn2"].forEach(id=>{const b=document.getElementById(id);if(!b)return;b.textContent=LANG==="en"?"عربي":"English";b.onclick=()=>setLang(LANG==="en"?"ar":"en")});
+const LOC=LANG==="en"?"en-US":"ar-EG";
 const METHODS=["كاش","إنستاباي","فودافون كاش","تحويل بنكي","فيزا","شيك"];
 const $=id=>document.getElementById(id);
-let events=[], pays=[], rcpts=[];     // data: events, outgoing payments, client receipts
+let events=[], pays=[], rcpts=[], fin={};  // events, outgoing payments, client receipts, finance per event (agreed + quote)
 let current=null, teamMode=false;     // open event id / team page
 let filter="all", method=METHODS[0], rMethod=METHODS[1], editEv=null, editPay=null, editR=null;
 let db=null, local=false, needLogin=false, unsubs=[], dataUnsubs=[]; const LS="evx-v2";
 let me=null, T=null, team=null, myMember=null, members=[], noAccess=false, cfgRef=null, sec=null, renaming=null, justLoggedIn=false;
 const isAdmin=()=>!local&&me&&((team&&team.owner===me.uid)||(myMember&&myMember.active&&myMember.role==="admin"));
+// Per-person permissions. The owner always has all of them. Firestore rules enforce the same.
+const PERM_DEFAULTS={addEvent:true,editEvent:true,deleteEvent:false,money:true,deletePay:true};
+const PERM_LABELS={addEvent:tr("يضيف إيفنت جديد"),editEvent:tr("يعدّل بيانات الإيفنت (الاسم والتاريخ والعميل)"),deleteEvent:tr("يمسح إيفنت"),money:tr("يشوف حساب العميل وعرض السعر ويسجّل دفعات العميل"),deletePay:tr("يمسح تسديدات ودفعات")};
+const isOwnerMe=()=>!local&&!!me&&!!team&&team.owner===me.uid;
+function can(p){
+  if(local||isOwnerMe())return true;
+  if(!myMember||!myMember.active)return false;
+  const pm=myMember.perms||{}; return (p in pm)?!!pm[p]:PERM_DEFAULTS[p];
+}
+const finOf=ev=>fin[ev.id]||{};
+const agreedOf=ev=>{const f=fin[ev.id];return +((f&&f.agreed!=null)?f.agreed:ev.agreed)||0};
 const nameOf=uid=>{if(!uid)return"";const m=members.find(x=>x.id===uid);return m?(m.name||m.email):""};
 
-const fmt=n=>Number(n||0).toLocaleString("ar-EG",{maximumFractionDigits:2});
-const money=n=>fmt(n)+" ج.م";
+const fmt=n=>Number(n||0).toLocaleString(LOC,{maximumFractionDigits:2});
+const money_=n=>fmt(n)+tr(" ج.م");
 const sum=a=>a.reduce((s,r)=>s+(+r.amount||0),0);
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
-const fmtDate=(s,y)=>{if(!s)return"";try{return new Date(s+"T00:00").toLocaleDateString("ar-EG",y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"})}catch(e){return s}};
+const fmtDate=(s,y)=>{if(!s)return"";try{return new Date(s+"T00:00").toLocaleDateString(LOC,y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"})}catch(e){return s}};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -393,13 +697,33 @@ async function putEvent(r){if(local){upsert(events,r);saveLocal();render();retur
 async function putPay(r){if(local){upsert(pays,r);saveLocal();render();return}const{id,...b}=r;await db.collection("payments").doc(id).set(b)}
 async function delPay(id){if(local){pays=pays.filter(x=>x.id!==id);saveLocal();render();return}
   const p=pays.find(x=>x.id===id); await db.collection("payments").doc(id).delete(); if(p&&p.attachId)delAttach(p.attachId)}
-async function putAttach(data,parentId){const id=newId();await db.collection("attachments").doc(id).set({data,parentId,by:me?me.uid:"",createdAt:Date.now()});return id}
-function delAttach(id){if(!id||local)return;db.collection("attachments").doc(id).delete().catch(()=>{})}
+/* Files (photos, PDFs) live in Firestore. Anything over ~700 KB is split into parts
+   <id>_0, <id>_1 … so PDFs up to 10 MB fit without a paid Storage bucket. */
+const CHUNK=700000;
+async function putFile(data,meta){
+  const A=db.collection("attachments"), id=newId(), base={...meta,by:me?me.uid:"",createdAt:Date.now()};
+  if(data.length<=CHUNK){await A.doc(id).set({...base,data});return id}
+  const n=Math.ceil(data.length/CHUNK);
+  for(let k=0;k<n;k++)await A.doc(id+"_"+k).set({data:data.slice(k*CHUNK,(k+1)*CHUNK),of:id,part:k,kind:meta.kind||""});
+  await A.doc(id).set({...base,chunks:n}); return id;
+}
+async function getFile(id){
+  const A=db.collection("attachments"), s=await A.doc(id).get(); if(!s.exists)return null;
+  const d=s.data(); if(d.data)return d;
+  const parts=await Promise.all(Array.from({length:d.chunks||0},(_,k)=>A.doc(id+"_"+k).get()));
+  return {...d,data:parts.map(p=>p.exists?p.data().data:"").join("")};
+}
+function delAttach(id){
+  if(!id||local)return; const A=db.collection("attachments");
+  A.doc(id).get().then(s=>{const n=s.exists?(s.data().chunks||0):0;for(let k=0;k<n;k++)A.doc(id+"_"+k).delete().catch(()=>{});return A.doc(id).delete()}).catch(()=>{});
+}
+async function putFin(id,data){if(local)return;await db.collection("finance").doc(id).set({...data,updatedAt:Date.now()},{merge:true})}
 async function delEvent(id){
   const mine=pays.filter(p=>p.eventId===id), mineR=rcpts.filter(r=>r.eventId===id);
   if(local){pays=pays.filter(p=>p.eventId!==id);rcpts=rcpts.filter(r=>r.eventId!==id);events=events.filter(e=>e.id!==id);saveLocal();render();return}
   for(const p of mine){await db.collection("payments").doc(p.id).delete();delAttach(p.attachId)}
   for(const r of mineR){await db.collection("receipts").doc(r.id).delete();delAttach(r.attachId)}
+  const f=fin[id]; if(f){if(f.quoteId)delAttach(f.quoteId);await db.collection("finance").doc(id).delete().catch(()=>{})}
   await db.collection("events").doc(id).delete();
 }
 
@@ -407,7 +731,7 @@ async function init(){
   drawMethods(); route();
   const cfg=window.FIREBASE_CONFIG;
   if(!window.firebase||!cfg||!cfg.apiKey||cfg.apiKey.startsWith("PASTE")){
-    local=true;loadLocal();$("status").textContent="محفوظ على الجهاز ده بس";route();return;
+    local=true;loadLocal();$("status").textContent=tr("محفوظ على الجهاز ده بس");route();return;
   }
   cfgRef=cfg; firebase.initializeApp(cfg);
   const fs=firebase.firestore();
@@ -415,22 +739,28 @@ async function init(){
   T=fs.collection("team").doc("main");
   db={collection:n=>T.collection(n)};
   firebase.auth().onAuthStateChanged(async u=>{
-    stopAll(); events=[];pays=[];rcpts=[];members=[];team=null;myMember=null;noAccess=false;me=u||null;
+    stopAll(); events=[];pays=[];rcpts=[];fin={};members=[];team=null;myMember=null;noAccess=false;me=u||null;
     $("signOutBtn").hidden=!u; $("myPassBtn").hidden=!u; $("teamBtn").hidden=true;
     if(!u){needLogin=true;render();return}
-    needLogin=false; $("status").textContent="جاري التحميل…"; render();
+    needLogin=false; $("status").textContent=tr("جاري التحميل…"); render();
     await bootstrap(u);
-    unsubs.push(T.onSnapshot(s=>{team=s.exists?s.data():null;render()},()=>{}));
+    unsubs.push(T.onSnapshot(s=>{team=s.exists?s.data():null;resub();render()},()=>{}));
     unsubs.push(T.collection("members").doc(u.uid).onSnapshot(s=>{
       myMember=s.exists?s.data():null;
       if(myMember&&checkSession(u.uid,+myMember.sessionVersion||0))return;
       noAccess=!(myMember&&myMember.active);
-      if(noAccess){stopData()}else if(!dataUnsubs.length){subscribe()}
+      if(noAccess){stopData()}else resub();
       render();
     },()=>{noAccess=true;stopData();render()}));
   });
 }
-function stopData(){dataUnsubs.forEach(f=>f());dataUnsubs=[]}
+function stopData(){dataUnsubs.forEach(f=>f());dataUnsubs=[];subMoney=null}
+let subMoney=null;
+function resub(){ // (re)subscribe; the client-money collections only for people allowed to see them
+  if(noAccess||!myMember)return;
+  const m=can("money"); if(dataUnsubs.length&&m===subMoney)return;
+  stopData(); subMoney=m; if(!m){rcpts=[];fin={}} subscribe(m);
+}
 function stopAll(){stopData();unsubs.forEach(f=>f());unsubs=[]}
 
 /* Force sign-out: each member doc has a sessionVersion. A device remembers the version it
@@ -445,7 +775,7 @@ function checkSession(uid,v){
   if(stored===null||justLoggedIn){svSet(uid,v);justLoggedIn=false;return false}
   if(v>stored){
     try{localStorage.removeItem(svKey(uid))}catch(e){} delete svMem[uid];
-    const n=$("l-note"); n.textContent="اتعملك خروج لأن الباسورد اتغيّر أو المدير طلب خروج من كل الأجهزة. ادخل تاني بالباسورد الجديد."; n.hidden=false;
+    const n=$("l-note"); n.textContent=tr("اتعملك خروج لأن الباسورد اتغيّر أو المدير طلب خروج من كل الأجهزة. ادخل تاني بالباسورد الجديد."); n.hidden=false;
     firebase.auth().signOut(); return true;
   }
   return false;
@@ -466,7 +796,7 @@ async function bootstrap(u){
   const d=t.data()||{};
   if(d.owner===u.uid&&!d.migratedAt){
     try{
-      $("status").textContent="بينقل بياناتك القديمة…";
+      $("status").textContent=tr("بينقل بياناتك القديمة…");
       const old=firebase.firestore().collection("users").doc(u.uid);
       let n=0;
       for(const c of ["events","payments","receipts"]){
@@ -477,21 +807,34 @@ async function bootstrap(u){
         n+=snap.size;
       }
       await T.update({migratedAt:Date.now(),migratedFrom:u.uid,migratedCount:n});
-      if(n)toast("اتنقلت بياناتك ("+fmt(n)+") للمساحة المشتركة ✓");
-    }catch(e){toast("نقل البيانات القديمة ماخلصش، هيكمّل المرة الجاية")}
+      if(n)toast(tr("اتنقلت بياناتك (")+fmt(n)+tr(") للمساحة المشتركة ✓"));
+    }catch(e){toast(tr("نقل البيانات القديمة ماخلصش، هيكمّل المرة الجاية"))}
+  }
+  if(d.owner===u.uid&&!d.financeMigratedAt){
+    // the agreed amount used to sit on the event; it now lives in finance/<eventId>, readable only with the money permission
+    try{
+      const snap=await T.collection("events").get({source:"server"}); const del=firebase.firestore.FieldValue.delete();
+      for(const doc of snap.docs){const v=doc.data();
+        if(v.agreed!=null){await T.collection("finance").doc(doc.id).set({agreed:+v.agreed||0,updatedAt:Date.now()},{merge:true});await T.collection("events").doc(doc.id).update({agreed:del})}}
+      await T.update({financeMigratedAt:Date.now()});
+    }catch(e){}
   }
 }
-function subscribe(){
-  const timer=setTimeout(()=>{$("status").textContent="مش قادر يوصل للبيانات دلوقتي"},10000);
+function subscribe(money){
+  const timer=setTimeout(()=>{$("status").textContent=tr("مش قادر يوصل للبيانات دلوقتي")},10000);
   let got=0;
-  const done=snap=>{if(!snap.metadata.fromCache&&++got>=3){clearTimeout(timer)}
-    $("status").textContent=snap.metadata.hasPendingWrites?"بيحفظ…":(got>=3?"متزامن ✓":(snap.metadata.fromCache?"أوفلاين، هيتزامن لما النت يرجع":"جاري التحميل…"))};
-  const fail=()=>{clearTimeout(timer);$("status").textContent="حصلت مشكلة في التحميل"};
+  const need=money?4:2;
+  const done=snap=>{if(!snap.metadata.fromCache&&++got>=need){clearTimeout(timer)}
+    $("status").textContent=snap.metadata.hasPendingWrites?tr("بيحفظ…"):(got>=need?tr("متزامن ✓"):(snap.metadata.fromCache?tr("أوفلاين، هيتزامن لما النت يرجع"):tr("جاري التحميل…")))};
+  const fail=()=>{clearTimeout(timer);$("status").textContent=tr("حصلت مشكلة في التحميل")};
   const map=s=>s.docs.map(d=>({id:d.id,...d.data()}));
   const opt={includeMetadataChanges:true};
   dataUnsubs.push(db.collection("events").onSnapshot(opt,s=>{events=map(s);done(s);render()},fail));
   dataUnsubs.push(db.collection("payments").onSnapshot(opt,s=>{pays=map(s);done(s);render()},fail));
-  dataUnsubs.push(db.collection("receipts").onSnapshot(opt,s=>{rcpts=map(s);done(s);render()},fail));
+  if(money){
+    dataUnsubs.push(db.collection("receipts").onSnapshot(opt,s=>{rcpts=map(s);done(s);render()},fail));
+    dataUnsubs.push(db.collection("finance").onSnapshot(opt,s=>{fin={};s.docs.forEach(d=>fin[d.id]=d.data());done(s);render()},fail));
+  }
   dataUnsubs.push(db.collection("members").onSnapshot(s=>{members=map(s);render()},()=>{}));
 }
 
@@ -501,8 +844,8 @@ $("loginForm").addEventListener("submit",async e=>{
   justLoggedIn=true;
   try{await firebase.auth().signInWithEmailAndPassword($("l-email").value.trim(),$("l-pass").value);$("l-note").hidden=true}
   catch(x){const c=x&&x.code||"";
-    err.textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?"الإيميل أو الباسورد غلط.":
-      /too-many-requests/.test(c)?"محاولات كتير، استنى شوية وجرّب تاني.":/network/.test(c)?"مفيش نت، اتأكد من الاتصال.":"مقدرتش أدخل، جرّب تاني.";
+    err.textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?tr("الإيميل أو الباسورد غلط."):
+      /too-many-requests/.test(c)?tr("محاولات كتير، استنى شوية وجرّب تاني."):/network/.test(c)?tr("مفيش نت، اتأكد من الاتصال."):tr("مقدرتش أدخل، جرّب تاني.");
     err.hidden=false;justLoggedIn=false}
   finally{$("l-btn").disabled=false}
 });
@@ -514,8 +857,8 @@ $("pwSheet").addEventListener("click",e=>{if(e.target===$("pwSheet"))$("pwSheet"
 $("pwForm").addEventListener("submit",async e=>{
   e.preventDefault(); const err=$("pw-err"); err.hidden=true;
   const cur=$("pw-cur").value, nw=$("pw-new").value, nw2=$("pw-new2").value;
-  if(nw.length<6){err.textContent="الباسورد الجديد لازم 6 حروف على الأقل.";err.hidden=false;return}
-  if(nw!==nw2){err.textContent="الباسورد الجديد مش زي بعضه في الخانتين.";err.hidden=false;return}
+  if(nw.length<6){err.textContent=tr("الباسورد الجديد لازم 6 حروف على الأقل.");err.hidden=false;return}
+  if(nw!==nw2){err.textContent=tr("الباسورد الجديد مش زي بعضه في الخانتين.");err.hidden=false;return}
   const u=firebase.auth().currentUser; if(!u)return;
   $("pwSave").disabled=true;
   try{
@@ -524,10 +867,10 @@ $("pwForm").addEventListener("submit",async e=>{
     const v=(+((myMember&&myMember.sessionVersion)||0))+1;
     svSet(u.uid,v);                                   // keep this device signed in
     await T.collection("members").doc(u.uid).update({sessionVersion:v});
-    $("pwSheet").hidden=true; toast("اتغيّر الباسورد ✓ والأجهزة التانية اتعملها خروج");
+    $("pwSheet").hidden=true; toast(tr("اتغيّر الباسورد ✓ والأجهزة التانية اتعملها خروج"));
   }catch(x){const c=x&&x.code||"";
-    err.textContent=/invalid-credential|wrong-password/.test(c)?"الباسورد الحالي غلط.":/weak-password/.test(c)?"الباسورد الجديد ضعيف.":
-      /too-many-requests/.test(c)?"محاولات كتير، استنى شوية.":/network/.test(c)?"مفيش نت.":"مقدرتش أغيّر، جرّب تاني.";
+    err.textContent=/invalid-credential|wrong-password/.test(c)?tr("الباسورد الحالي غلط."):/weak-password/.test(c)?tr("الباسورد الجديد ضعيف."):
+      /too-many-requests/.test(c)?tr("محاولات كتير، استنى شوية."):/network/.test(c)?tr("مفيش نت."):tr("مقدرتش أغيّر، جرّب تاني.");
     err.hidden=false}
   finally{$("pwSave").disabled=false}
 });
@@ -552,47 +895,49 @@ function render(){
   const blocked=needLogin||noAccess, showTeam=!blocked&&teamMode&&isAdmin();
   $("teamView").hidden=!showTeam;
   $("teamBtn").hidden=!isAdmin();
-  if(me&&myMember&&myMember.name)$("hello").textContent="أهلاً "+myMember.name+" 👋";
+  if(me&&myMember&&myMember.name)$("hello").textContent=tr("أهلاً ")+myMember.name+" 👋";
   if(blocked||showTeam){$("homeView").hidden=$("eventView").hidden=$("fab").hidden=true;if(showTeam)renderTeam();return}
-  $("fab").hidden=false;
+  $("fab").hidden=!current&&!can("addEvent");
   const ev=current&&events.find(e=>e.id===current);
   if(current&&!ev&&events.length){current=null}
   $("homeView").hidden=!!current; $("eventView").hidden=!current;
-  $("fab").textContent=current?"+ تسديد جديد":"+ إيفنت جديد";
+  $("fab").textContent=current?tr("+ تسديد جديد"):tr("+ إيفنت جديد");
   current?renderEvent(ev):renderHome();
 }
 
 function renderHome(){
   const pend=pays.filter(p=>!p.inExcel&&events.some(e=>e.id===p.eventId));
   $("hEvents").textContent=fmt(events.length);
-  $("hTotal").textContent="إجمالي "+money(sum(pays));
-  $("hPend").textContent=money(sum(pend));
-  $("hPendCnt").textContent=fmt(pend.length)+" تسديد";
+  $("hTotal").textContent=tr("إجمالي ")+money_(sum(pays));
+  $("hPend").textContent=money_(sum(pend));
+  $("hPendCnt").textContent=fmt(pend.length)+tr(" تسديد");
   let left=0, gotAll=0;
-  events.forEach(ev=>{const g=sum(rcpts.filter(r=>r.eventId===ev.id));gotAll+=g;if(+ev.agreed>0)left+=Math.max(0,ev.agreed-g)});
-  $("hLeft").textContent="باقي "+money(left);
-  $("hGot").textContent="وصل "+money(gotAll)+" من العملاء";
+  const money=can("money"); $("hMoneyTile").hidden=!money;
+  events.forEach(ev=>{const g=sum(rcpts.filter(r=>r.eventId===ev.id)),a=agreedOf(ev);gotAll+=g;if(a>0)left+=Math.max(0,a-g)});
+  $("hLeft").textContent=tr("باقي ")+money_(left);
+  $("hGot").textContent=tr("وصل ")+money_(gotAll)+tr(" من العملاء");
   const box=$("events"); box.replaceChildren();
   if(!events.length){
-    const e=el("div","empty");e.append(el("b",null,"لسه مفيش إيفنتات"),el("span",null,"دوس «+ إيفنت جديد» تحت، واكتب اسم الإيفنت، وبعدها ادخل جوّاه وسجّل التسديدات."));
+    const e=el("div","empty");e.append(el("b",null,tr("لسه مفيش إيفنتات")),el("span",null,tr("دوس «+ إيفنت جديد» تحت، واكتب اسم الإيفنت، وبعدها ادخل جوّاه وسجّل التسديدات.")));
     box.append(e);return;
   }
   const sorted=[...events].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
   sorted.forEach(ev=>{
     const mine=pays.filter(p=>p.eventId===ev.id); const pn=mine.filter(p=>!p.inExcel);
     const card=el("button","ev"); card.type="button"; card.onclick=()=>openEvent(ev.id);
-    const top=el("div","top"); top.append(el("span","name",ev.name),el("span","total num","مصاريف "+money(sum(mine))));
+    const top=el("div","top"); top.append(el("span","name",ev.name),el("span","total num",tr("مصاريف ")+money_(sum(mine))));
     const info=el("div","info");
-    info.append(el("span",null,[fmtDate(ev.date,true),ev.client,fmt(mine.length)+" تسديد"].filter(Boolean).join(" · ")));
-    info.append(pn.length?el("span","tag no",fmt(pn.length)+" لسه مادخلوش الإكسل"):el("span","tag yes",mine.length?"✓ كله اتدخل":"فاضي"));
+    info.append(el("span",null,[fmtDate(ev.date,true),ev.client,fmt(mine.length)+tr(" تسديد")].filter(Boolean).join(" · ")));
+    info.append(pn.length?el("span","tag no",fmt(pn.length)+tr(" لسه مادخلوش الإكسل")):el("span","tag yes",mine.length?tr("✓ كله اتدخل"):tr("فاضي")));
     card.append(top,info);
-    const got=sum(rcpts.filter(r=>r.eventId===ev.id));
-    if(+ev.agreed>0||got>0){
-      const cl=el("div","client-line"), rest=(+ev.agreed||0)-got;
-      cl.append(el("span",null,"العميل: وصل "+money(got)+(+ev.agreed>0?" من "+money(ev.agreed)+" · ":" ")));
-      if(+ev.agreed>0)cl.append(rest>0?el("b",null,"باقي "+money(rest)):el("b","ok","✓ خالص"));
+    const got=sum(rcpts.filter(r=>r.eventId===ev.id)), ag=agreedOf(ev);
+    if(money&&(ag>0||got>0)){
+      const cl=el("div","client-line"), rest=ag-got;
+      cl.append(el("span",null,tr("العميل: وصل ")+money_(got)+(ag>0?tr(" من ")+money_(ag)+" · ":" ")));
+      if(ag>0)cl.append(rest>0?el("b",null,tr("باقي ")+money_(rest)):el("b","ok",tr("✓ خالص")));
       card.append(cl);
     }
+    if(money&&!finOf(ev).quoteId){const q=el("div","client-line");q.append(el("b",null,tr("⚠️ ناقص عرض السعر")));card.append(q)}
     box.append(card);
   });
 }
@@ -602,89 +947,94 @@ function visiblePays(){
     .sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
 }
 function renderEvent(ev){
-  if(!ev){$("evName").textContent="جاري التحميل…";$("evSub").textContent="";$("list").replaceChildren();return}
+  if(!ev){$("evName").textContent=tr("جاري التحميل…");$("evSub").textContent="";$("list").replaceChildren();return}
   $("evName").textContent=ev.name;
-  $("evSub").textContent=[fmtDate(ev.date,true),ev.client].filter(Boolean).join(" · ")||"إيفنت";
-  renderAcct(ev);
+  $("evSub").textContent=[fmtDate(ev.date,true),ev.client].filter(Boolean).join(" · ")||tr("إيفنت");
+  const money=can("money"), f=finOf(ev);
+  $("acctBox").hidden=!money;
+  $("quoteBtn").hidden=!(money&&f.quoteId);
+  $("quoteMissing").hidden=!(money&&!f.quoteId);
+  $("evEditBtn").hidden=!(can("editEvent")||money);
+  if(money)renderAcct(ev);
   const all=pays.filter(p=>p.eventId===ev.id), pn=all.filter(p=>!p.inExcel);
-  $("eTotal").textContent=money(sum(all)); $("eCnt").textContent=fmt(all.length)+" تسديد";
-  $("ePend").textContent=money(sum(pn)); $("ePendCnt").textContent=fmt(pn.length)+" تسديد";
+  $("eTotal").textContent=money_(sum(all)); $("eCnt").textContent=fmt(all.length)+tr(" تسديد");
+  $("ePend").textContent=money_(sum(pn)); $("ePendCnt").textContent=fmt(pn.length)+tr(" تسديد");
   document.querySelectorAll(".chip[data-f]").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.f===filter)));
   const vis=visiblePays(); $("copyBtn").disabled=$("csvBtn").disabled=!vis.length;
   const mb=$("markAllBtn"); mb.hidden=!all.length;
-  mb.textContent=pn.length?"✓ علّم الإيفنت كله اتدخل":"شيل علامة الإكسل من الكل";
+  mb.textContent=pn.length?tr("✓ علّم الإيفنت كله اتدخل"):tr("شيل علامة الإكسل من الكل");
   const list=$("list"); list.replaceChildren();
   if(!vis.length){
     const e=el("div","empty");
-    e.append(el("b",null,all.length?"مفيش تسديدات بالفلتر ده":"لسه مفيش تسديدات في الإيفنت ده"),
-      el("span",null,all.length?"اختار «الكل» عشان تشوف الباقي.":"دوس «+ تسديد جديد» تحت وسجّل أول مبلغ دفعته."));
+    e.append(el("b",null,all.length?tr("مفيش تسديدات بالفلتر ده"):tr("لسه مفيش تسديدات في الإيفنت ده")),
+      el("span",null,all.length?tr("اختار «الكل» عشان تشوف الباقي."):tr("دوس «+ تسديد جديد» تحت وسجّل أول مبلغ دفعته.")));
     list.append(e);return;
   }
   vis.forEach(r=>{
     const row=el("div","row"), main=el("div","main");
     main.append(el("div","item",r.item||"—"));
-    const meta=el("div","meta"); meta.append(el("span",null,fmtDate(r.date)),el("span","method",r.method||""));
+    const meta=el("div","meta"); meta.append(el("span",null,fmtDate(r.date)),el("span","method",tr(r.method||"")));
     if(r.payee)meta.append(el("span",null,"← "+r.payee));
     main.append(meta); if(r.notes)main.append(el("div","meta",r.notes));
     const extra=el("div","meta");
-    if(r.by&&nameOf(r.by))extra.append(el("span","who","سجّله "+nameOf(r.by)));
-    if(r.attachId){const a=el("button","att","📎 الصورة");a.onclick=()=>openPhoto(r.attachId);extra.append(a)}
+    if(r.by&&nameOf(r.by))extra.append(el("span","who",tr("سجّله ")+nameOf(r.by)));
+    if(r.attachId){const a=el("button","att",tr("📎 الصورة"));a.onclick=()=>openFile(r.attachId);extra.append(a)}
     if(extra.childNodes.length)main.append(extra);
     const bottom=el("div","bottom");
-    const pill=el("button","pill "+(r.inExcel?"yes":"no"),r.inExcel?"✓ اتدخل الإكسل":"لسه مادخلش الإكسل");
-    pill.onclick=()=>putPay({...r,inExcel:!r.inExcel}).then(()=>toast(r.inExcel?"اتشالت العلامة":"اتعلّم إنه اتدخل")).catch(()=>toast("محصلش حفظ، جرّب تاني"));
-    const ed=el("button","edit","تعديل"); ed.onclick=()=>openPay(r);
-    bottom.append(pill,ed); row.append(main,el("div","amt num",money(r.amount)),bottom); list.append(row);
+    const pill=el("button","pill "+(r.inExcel?"yes":"no"),r.inExcel?tr("✓ اتدخل الإكسل"):tr("لسه مادخلش الإكسل"));
+    pill.onclick=()=>putPay({...r,inExcel:!r.inExcel}).then(()=>toast(r.inExcel?tr("اتشالت العلامة"):tr("اتعلّم إنه اتدخل"))).catch(()=>toast(tr("محصلش حفظ، جرّب تاني")));
+    const ed=el("button","edit",tr("تعديل")); ed.onclick=()=>openPay(r);
+    bottom.append(pill,ed); row.append(main,el("div","amt num",money_(r.amount)),bottom); list.append(row);
   });
 }
 function renderAcct(ev){
   const mine=rcpts.filter(r=>r.eventId===ev.id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
-  const agreed=+ev.agreed||0, got=sum(mine), rest=agreed-got;
-  $("aAgreed").textContent=agreed?money(agreed):"—";
-  $("aGot").textContent=money(got);
+  const agreed=agreedOf(ev), got=sum(mine), rest=agreed-got;
+  $("aAgreed").textContent=agreed?money_(agreed):"—";
+  $("aGot").textContent=money_(got);
   const L=$("aLeft"); L.className="v num "+(rest<0?"over":"left");
-  $("aLeftLbl").textContent=rest<0?"زيادة":"المتبقي";
-  L.textContent=agreed?(rest===0?"✓ خالص":money(Math.abs(rest))):"—";
+  $("aLeftLbl").textContent=rest<0?tr("زيادة"):tr("المتبقي");
+  L.textContent=agreed?(rest===0?tr("✓ خالص"):money_(Math.abs(rest))):"—";
   if(rest===0&&agreed)L.className="v got num";
   $("aBar").hidden=!agreed; $("aBarFill").style.width=(agreed?Math.min(100,got/agreed*100):0)+"%";
-  const h=$("aHint"); h.hidden=!!agreed; h.textContent="اكتب المبلغ المتفق عليه من «تعديل الإيفنت» عشان يحسبلك الباقي.";
+  const h=$("aHint"); h.hidden=!!agreed; h.textContent=tr("اكتب المبلغ المتفق عليه من «تعديل الإيفنت» عشان يحسبلك الباقي.");
   const list=$("rlist"); list.replaceChildren(); list.hidden=!mine.length;
   mine.forEach(r=>{
     const b=el("button","rrow"); b.type="button"; b.onclick=()=>openR(r);
-    const l=el("span","l"); l.append(el("span",null,(r.method||"دفعة")+(r.attachId?" 📎":"")),el("small",null,[fmtDate(r.date,true),r.notes,r.by&&nameOf(r.by)?"سجّلها "+nameOf(r.by):""].filter(Boolean).join(" · ")));
-    b.append(l,el("span","a num","+ "+money(r.amount))); list.append(b);
+    const l=el("span","l"); l.append(el("span",null,(r.method?tr(r.method):tr("دفعة"))+(r.attachId?" 📎":"")),el("small",null,[fmtDate(r.date,true),r.notes,r.by&&nameOf(r.by)?tr("سجّلها ")+nameOf(r.by):""].filter(Boolean).join(" · ")));
+    b.append(l,el("span","a num","+ "+money_(r.amount))); list.append(b);
   });
 }
 document.querySelectorAll(".chip[data-f]").forEach(c=>c.onclick=()=>{filter=c.dataset.f;render()});
 
 /* ---------- client receipt form ---------- */
-function drawRMethods(){$("rMethods").replaceChildren(...METHODS.map(m=>{const b=el("button","chip",m);b.type="button";b.setAttribute("aria-pressed",String(m===rMethod));b.onclick=()=>{rMethod=m;drawRMethods()};return b}))}
+function drawRMethods(){$("rMethods").replaceChildren(...METHODS.map(m=>{const b=el("button","chip",tr(m));b.type="button";b.setAttribute("aria-pressed",String(m===rMethod));b.onclick=()=>{rMethod=m;drawRMethods()};return b}))}
 function openR(r){
   editR=r||null; const ev=events.find(e=>e.id===current);
-  $("rFormTitle").textContent=(r?"تعديل دفعة":"دفعة وصلت")+(ev?" – "+ev.name:"");
-  const rest=ev?Math.max(0,(+ev.agreed||0)-sum(rcpts.filter(x=>x.eventId===ev.id))):0;
-  $("r-amount").value=r?r.amount:""; $("r-amount").placeholder=(!r&&rest)?"الباقي "+rest:"";
+  $("rFormTitle").textContent=(r?tr("تعديل دفعة"):tr("دفعة وصلت"))+(ev?" – "+ev.name:"");
+  const rest=ev?Math.max(0,agreedOf(ev)-sum(rcpts.filter(x=>x.eventId===ev.id))):0;
+  $("r-amount").value=r?r.amount:""; $("r-amount").placeholder=(!r&&rest)?tr("الباقي ")+rest:"";
   $("r-date").value=r?r.date:today(); $("r-notes").value=r?(r.notes||""):"";
   rMethod=r?(r.method||METHODS[1]):METHODS[1]; drawRMethods(); rPhoto.reset(r&&r.attachId);
-  $("rDel").hidden=!r; $("rDelConfirm").hidden=true; $("rSheet").hidden=false; setTimeout(()=>$("r-amount").focus(),50);
+  $("rDel").hidden=!r||!can("deletePay"); $("rDelConfirm").hidden=true; $("rSheet").hidden=false; setTimeout(()=>$("r-amount").focus(),50);
 }
 const closeR=()=>{$("rSheet").hidden=true;editR=null};
 $("addRcptBtn").onclick=()=>openR(null);
 $("rCancel").onclick=closeR;
 $("rSheet").addEventListener("click",e=>{if(e.target===$("rSheet"))closeR()});
 $("rForm").addEventListener("submit",async e=>{
-  e.preventDefault(); const amount=parseFloat($("r-amount").value); if(!(amount>0)){toast("اكتب المبلغ");return}
+  e.preventDefault(); const amount=parseFloat($("r-amount").value); if(!(amount>0)){toast(tr("اكتب المبلغ"));return}
   const wasEdit=!!editR;
   const r={id:editR?editR.id:newId(),eventId:editR?editR.eventId:current,amount,date:$("r-date").value||today(),
     method:rMethod,notes:$("r-notes").value.trim(),createdAt:editR?(editR.createdAt||Date.now()):Date.now(),
     by:editR?(editR.by||(me&&me.uid)||""):((me&&me.uid)||""),attachId:null};
   $("rSave").disabled=true;
-  try{r.attachId=await rPhoto.commit(r.id);await putRcpt(r);closeR();toast(wasEdit?"اتعدّلت":"اتسجّلت الدفعة ✓")}catch(err){toast("محصلش حفظ، جرّب تاني")}
+  try{r.attachId=await rPhoto.commit(r.id);await putRcpt(r);closeR();toast(wasEdit?tr("اتعدّلت"):tr("اتسجّلت الدفعة ✓"))}catch(err){toast(tr("محصلش حفظ، جرّب تاني"))}
   finally{$("rSave").disabled=false}
 });
 $("rDel").onclick=()=>{$("rDelConfirm").hidden=false};
 $("rDelNo").onclick=()=>{$("rDelConfirm").hidden=true};
-$("rDelYes").onclick=async()=>{if(!editR)return;try{await delRcpt(editR.id);closeR();toast("اتمسحت")}catch(e){toast("محصلش مسح")}};
+$("rDelYes").onclick=async()=>{if(!editR)return;try{await delRcpt(editR.id);closeR();toast(tr("اتمسحت"))}catch(e){toast(tr("محصلش مسح"))}};
 
 /* ---------- transfer photos ---------- */
 // Photos are shrunk to a JPEG under ~700 KB and stored in Firestore (free plan, no Storage bucket needed).
@@ -703,35 +1053,86 @@ async function compressImage(file){
 function photoField(boxId){
   const box=$(boxId), st={data:null,existing:null,removed:false};
   const pick=el("div","pick"), inp=document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.id=boxId+"-file";
-  const add=el("button","btn small","📷 ضيف صورة"); add.type="button"; add.onclick=()=>inp.click();
-  const rm=el("button","btn small danger","شيل الصورة"); rm.type="button";
-  const img=document.createElement("img"); img.alt="معاينة الصورة";
+  const add=el("button","btn small",tr("📷 ضيف صورة")); add.type="button"; add.onclick=()=>inp.click();
+  const rm=el("button","btn small danger",tr("شيل الصورة")); rm.type="button";
+  const img=document.createElement("img"); img.alt=tr("معاينة الصورة");
   pick.append(add,rm,inp); box.append(pick,img);
-  const show=()=>{const has=!!(st.data||(st.existing&&!st.removed));rm.hidden=!has;img.hidden=!has;add.textContent=has?"📷 غيّر الصورة":"📷 ضيف صورة";if(!has)img.removeAttribute("src")};
-  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;add.disabled=true;add.textContent="بيجهّز الصورة…";
-    try{const d=await compressImage(f);if(!d){toast("الصورة كبيرة قوي، جرّب سكرين شوت");}else{st.data=d;img.src=d}}catch(e){toast("مقدرتش أفتح الصورة دي")}
+  const show=()=>{const has=!!(st.data||(st.existing&&!st.removed));rm.hidden=!has;img.hidden=!has;add.textContent=has?tr("📷 غيّر الصورة"):tr("📷 ضيف صورة");if(!has)img.removeAttribute("src")};
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;add.disabled=true;add.textContent=tr("بيجهّز الصورة…");
+    try{const d=await compressImage(f);if(!d){toast(tr("الصورة كبيرة قوي، جرّب سكرين شوت"));}else{st.data=d;img.src=d}}catch(e){toast(tr("مقدرتش أفتح الصورة دي"))}
     add.disabled=false;show()};
   rm.onclick=()=>{st.data=null;if(st.existing)st.removed=true;show()};
   return{
     reset(existingId){st.data=null;st.removed=false;st.existing=existingId||null;show();
-      if(existingId&&!local){img.hidden=false;db.collection("attachments").doc(existingId).get().then(s=>{if(st.existing===existingId&&!st.data&&s.exists)img.src=s.data().data}).catch(()=>{})}},
+      if(existingId&&!local){img.hidden=false;getFile(existingId).then(f=>{if(st.existing===existingId&&!st.data&&f)img.src=f.data}).catch(()=>{})}},
     // returns the attachId to store on the record, uploading / deleting as needed
     async commit(parentId){
       if(local)return null;
-      if(st.data){const id=await putAttach(st.data,parentId);if(st.existing)delAttach(st.existing);return id}
+      if(st.data){const id=await putFile(st.data,{parentId,kind:"photo",mime:"image/jpeg"});if(st.existing)delAttach(st.existing);return id}
       if(st.existing&&st.removed){delAttach(st.existing);return null}
       return st.existing||null;
     }
   };
 }
 const pPhoto=photoField("pPhotoBox"), rPhoto=photoField("rPhotoBox");
-async function openPhoto(id){
-  const v=$("photoView"), im=$("photoImg"); im.removeAttribute("src"); v.hidden=false;
-  try{const s=await db.collection("attachments").doc(id).get();if(s.exists)im.src=s.data().data;else{v.hidden=true;toast("الصورة مش موجودة")}}
-  catch(e){v.hidden=true;toast("مقدرتش أحمّل الصورة")}
+let viewUrl=null;
+function closeViewer(){$("photoView").hidden=true;$("pdfFrame").removeAttribute("src");if(viewUrl){URL.revokeObjectURL(viewUrl);viewUrl=null}}
+async function openData(data,mime,name){
+  const v=$("photoView"), im=$("photoImg"), fr=$("pdfFrame"), a=$("fileOpen");
+  const isPdf=(mime||"").includes("pdf")||/^data:application\/pdf/.test(data);
+  im.hidden=isPdf; fr.hidden=!isPdf; a.hidden=!isPdf; v.hidden=false;
+  if(!isPdf){im.src=data;return}
+  im.removeAttribute("src");
+  const blob=await (await fetch(data)).blob(); if(viewUrl)URL.revokeObjectURL(viewUrl);
+  viewUrl=URL.createObjectURL(new Blob([blob],{type:"application/pdf"}));
+  fr.src=viewUrl; a.href=viewUrl; a.setAttribute("download",name||"quote.pdf");
 }
-$("photoClose").onclick=()=>{$("photoView").hidden=true};
-$("photoView").addEventListener("click",e=>{if(e.target===$("photoView"))$("photoView").hidden=true});
+async function openFile(id){
+  const v=$("photoView"), im=$("photoImg"); im.removeAttribute("src"); $("pdfFrame").hidden=true; $("fileOpen").hidden=true; im.hidden=false; v.hidden=false;
+  try{const f=await getFile(id);if(f)await openData(f.data,f.mime,f.name);else{closeViewer();toast(tr("الملف مش موجود"))}}
+  catch(e){closeViewer();toast(tr("مقدرتش أحمّل الملف"))}
+}
+$("photoClose").onclick=closeViewer;
+$("photoView").addEventListener("click",e=>{if(e.target===$("photoView"))closeViewer()});
+
+/* ---------- final price quote (PDF or photo, required for every event) ---------- */
+const readDataUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+function quoteField(boxId){
+  const box=$(boxId), st={data:null,name:"",mime:"",existing:null};
+  const pick=el("div","pick"), inp=document.createElement("input"); inp.type="file"; inp.accept="application/pdf,image/*"; inp.id=boxId+"-file";
+  const add=el("button","btn small",tr("📄 ارفع عرض السعر")); add.type="button"; add.onclick=()=>inp.click();
+  const view=el("button","att",""); view.type="button";
+  view.onclick=()=>{if(st.data)openData(st.data,st.mime,st.name);else if(st.existing)openFile(st.existing.quoteId)};
+  const img=document.createElement("img"); img.alt=tr("معاينة عرض السعر");
+  pick.append(add,view,inp); box.append(pick,img);
+  const show=()=>{const has=!!(st.data||st.existing);view.hidden=!has;
+    view.textContent="📄 "+(st.name||(st.existing&&st.existing.quoteName)||tr("عرض السعر"));
+    add.textContent=has?tr("📄 غيّر الملف"):tr("📄 ارفع عرض السعر");
+    const isImg=!!(st.data&&st.mime.startsWith("image/"));img.hidden=!isImg;if(isImg)img.src=st.data;else img.removeAttribute("src")};
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;add.disabled=true;
+    try{
+      if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){
+        if(f.size>10*1024*1024){toast(tr("الملف أكبر من 10 ميجا، صغّره وجرّب تاني"))}
+        else{st.data=await readDataUrl(f);st.mime="application/pdf";st.name=f.name}
+      }else if((f.type||"").startsWith("image/")){
+        const d=await compressImage(f);if(!d)toast(tr("الصورة كبيرة قوي، جرّب سكرين شوت"));else{st.data=d;st.mime="image/jpeg";st.name=f.name}
+      }else toast(tr("لازم ملف PDF أو صورة"));
+    }catch(e){toast(tr("مقدرتش أفتح الملف ده"))}
+    add.disabled=false;show();$("e-err").hidden=true};
+  return{
+    reset(f){st.data=null;st.name="";st.mime="";st.existing=(f&&f.quoteId)?f:null;show()},
+    has(){return !!(st.data||st.existing)},
+    async commit(parentId){
+      if(local)return {};
+      if(st.data){const id=await putFile(st.data,{parentId,kind:"quote",mime:st.mime,name:st.name});if(st.existing)delAttach(st.existing.quoteId);
+        return {quoteId:id,quoteName:st.name,quoteMime:st.mime}}
+      return st.existing?{quoteId:st.existing.quoteId,quoteName:st.existing.quoteName||"",quoteMime:st.existing.quoteMime||""}:{};
+    }
+  };
+}
+const eQuote=quoteField("eQuoteBox");
+$("quoteBtn").onclick=()=>{const f=fin[current];if(f&&f.quoteId)openFile(f.quoteId)};
+$("quoteMissingBtn").onclick=()=>openEv(events.find(e=>e.id===current));
 
 /* ---------- team page (admins) ---------- */
 function secondaryAuth(){
@@ -742,61 +1143,74 @@ function renderTeam(){
   const list=$("mlist"); list.replaceChildren();
   const owner=team&&team.owner;
   const sorted=[...members].sort((a,b)=>(a.id===owner?-1:b.id===owner?1:0)||(a.createdAt||0)-(b.createdAt||0));
-  if(!sorted.length){list.append(el("div","empty","جاري التحميل…"));return}
+  if(!sorted.length){list.append(el("div","empty",tr("جاري التحميل…")));return}
   sorted.forEach(m=>{
     const row=el("div","mrow"+(m.active?"":" off")), h=el("div","h");
     const tags=el("span");
-    if(m.id===owner)tags.append(el("span","tag admin","صاحب الأبلكيشن"));
-    else if(m.role==="admin")tags.append(el("span","tag admin","مدير"));
-    if(!m.active)tags.append(el("span","tag off"," موقوف"));
+    if(m.id===owner)tags.append(el("span","tag admin",tr("صاحب الأبلكيشن")));
+    else if(m.role==="admin")tags.append(el("span","tag admin",tr("مدير")));
+    if(!m.active)tags.append(el("span","tag off",tr(" موقوف")));
     const canEdit=m.id!==owner||(me&&me.uid===owner);
     if(renaming&&renaming.id===m.id){
       const f=el("div","actions"), inp=document.createElement("input"); inp.id="rename-"+m.id; inp.value=renaming.value; inp.style.flex="1 1 160px";
       inp.oninput=()=>{renaming.value=inp.value};
-      const save=el("button","btn small primary","حفظ"), cancel=el("button","btn small","إلغاء");
-      const doSave=()=>{const v=inp.value.trim();if(!v){toast("اكتب الاسم");return}save.disabled=true;
-        T.collection("members").doc(m.id).update({name:v}).then(()=>{renaming=null;toast("اتغيّر الاسم ✓");render()}).catch(()=>{save.disabled=false;toast("مقدرتش أغيّر، جرّب تاني")})};
+      const save=el("button","btn small primary",tr("حفظ")), cancel=el("button","btn small",tr("إلغاء"));
+      const doSave=()=>{const v=inp.value.trim();if(!v){toast(tr("اكتب الاسم"));return}save.disabled=true;
+        T.collection("members").doc(m.id).update({name:v}).then(()=>{renaming=null;toast(tr("اتغيّر الاسم ✓"));render()}).catch(()=>{save.disabled=false;toast(tr("مقدرتش أغيّر، جرّب تاني"))})};
       save.onclick=doSave; inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();doSave()}};
       cancel.onclick=()=>{renaming=null;render()};
       f.append(inp,save,cancel); h.append(f,tags);
       setTimeout(()=>{if(document.activeElement!==inp){inp.focus()}},0);
     }else{
-      h.append(el("b",null,(m.name||"—")+(me&&m.id===me.uid?" (انت)":"")),tags);
+      h.append(el("b",null,(m.name||"—")+(me&&m.id===me.uid?tr(" (انت)"):"")),tags);
     }
     row.append(h,el("div","e",m.email||""));
     const acts=el("div","actions");
-    if(canEdit&&!(renaming&&renaming.id===m.id)){const n=el("button","btn small","تعديل الاسم");n.onclick=()=>{renaming={id:m.id,value:m.name||""};render()};acts.append(n)}
+    if(canEdit&&!(renaming&&renaming.id===m.id)){const n=el("button","btn small",tr("تعديل الاسم"));n.onclick=()=>{renaming={id:m.id,value:m.name||""};render()};acts.append(n)}
     if(m.id!==owner&&!(me&&m.id===me.uid)){
-      const t=el("button","btn small "+(m.active?"danger":""),m.active?"إيقاف الحساب":"تفعيل الحساب");
-      t.onclick=()=>T.collection("members").doc(m.id).update({active:!m.active}).then(()=>toast(m.active?"اتوقف":"اتفعّل")).catch(()=>toast("مقدرتش أغيّر، جرّب تاني"));
-      const r=el("button","btn small",m.role==="admin"?"خليه عضو":"خليه مدير");
-      r.onclick=()=>T.collection("members").doc(m.id).update({role:m.role==="admin"?"member":"admin"}).then(()=>toast("اتغيّرت الصلاحية")).catch(()=>toast("مقدرتش أغيّر، جرّب تاني"));
+      const t=el("button","btn small "+(m.active?"danger":""),m.active?tr("إيقاف الحساب"):tr("تفعيل الحساب"));
+      t.onclick=()=>T.collection("members").doc(m.id).update({active:!m.active}).then(()=>toast(m.active?tr("اتوقف"):tr("اتفعّل"))).catch(()=>toast(tr("مقدرتش أغيّر، جرّب تاني")));
+      const r=el("button","btn small",m.role==="admin"?tr("خليه عضو"):tr("خليه مدير"));
+      r.onclick=()=>T.collection("members").doc(m.id).update({role:m.role==="admin"?"member":"admin"}).then(()=>toast(tr("اتغيّرت الصلاحية"))).catch(()=>toast(tr("مقدرتش أغيّر، جرّب تاني")));
       acts.append(t,r);
     }
-    if(m.email){const p=el("button","btn small","ابعتله لينك باسورد جديد");
-      p.onclick=()=>firebase.auth().sendPasswordResetEmail(m.email).then(()=>toast("اتبعت. لو مش لاقيه، يدوّر في Spam أو Junk")).catch(()=>toast("مقدرتش أبعت، جرّب تاني"));
+    if(m.email){const p=el("button","btn small",tr("ابعتله لينك باسورد جديد"));
+      p.onclick=()=>firebase.auth().sendPasswordResetEmail(m.email).then(()=>toast(tr("اتبعت. لو مش لاقيه، يدوّر في Spam أو Junk"))).catch(()=>toast(tr("مقدرتش أبعت، جرّب تاني")));
       acts.append(p)}
-    if(canEdit&&!(me&&m.id===me.uid)){const k=el("button","btn small danger","خروج من كل الأجهزة");
-      k.onclick=()=>T.collection("members").doc(m.id).update({sessionVersion:(+m.sessionVersion||0)+1}).then(()=>toast("اتعمل خروج لـ "+(m.name||m.email)+" من كل الأجهزة")).catch(()=>toast("مقدرتش، جرّب تاني"));
+    if(canEdit&&!(me&&m.id===me.uid)){const k=el("button","btn small danger",tr("خروج من كل الأجهزة"));
+      k.onclick=()=>T.collection("members").doc(m.id).update({sessionVersion:(+m.sessionVersion||0)+1}).then(()=>toast(tr("اتعمل خروج لـ ")+(m.name||m.email)+tr(" من كل الأجهزة"))).catch(()=>toast(tr("مقدرتش، جرّب تاني")));
       acts.append(k)}
     if(acts.childNodes.length)row.append(acts);
+    const pb=el("div","perms");
+    if(m.id===owner){pb.append(el("span","perms-h",tr("كل الصلاحيات")))}
+    else{
+      pb.append(el("span","perms-h",tr("الصلاحيات")));
+      const editable=canEdit&&!(me&&m.id===me.uid&&!isOwnerMe());
+      Object.keys(PERM_DEFAULTS).forEach(k=>{
+        const lab=el("label","check"), cb=document.createElement("input"); cb.type="checkbox"; cb.id="perm-"+m.id+"-"+k;
+        const pm=m.perms||{}; cb.checked=(k in pm)?!!pm[k]:PERM_DEFAULTS[k]; cb.disabled=!editable;
+        cb.onchange=()=>T.collection("members").doc(m.id).update({["perms."+k]:cb.checked}).then(()=>toast(tr("اتحفظت الصلاحية ✓"))).catch(()=>{cb.checked=!cb.checked;toast(tr("مقدرتش أغيّر، جرّب تاني"))});
+        lab.append(cb,el("span",null,PERM_LABELS[k])); pb.append(lab);
+      });
+    }
+    row.append(pb);
     list.append(row);
   });
 }
 $("mForm").addEventListener("submit",async e=>{
   e.preventDefault(); const err=$("m-err"); err.hidden=true;
   const name=$("m-name").value.trim(), email=$("m-email").value.trim().toLowerCase(), pw=$("m-pass").value, role=$("m-role").value;
-  if(pw.length<6){err.textContent="الباسورد لازم 6 حروف على الأقل.";err.hidden=false;return}
-  $("mSave").disabled=true; $("mSave").textContent="بيضيف…";
+  if(pw.length<6){err.textContent=tr("الباسورد لازم 6 حروف على الأقل.");err.hidden=false;return}
+  $("mSave").disabled=true; $("mSave").textContent=tr("بيضيف…");
   try{
     const a=secondaryAuth(); const cred=await a.createUserWithEmailAndPassword(email,pw); const uid=cred.user.uid; await a.signOut();
-    await T.collection("members").doc(uid).set({name,email,role,active:true,createdAt:Date.now(),by:me.uid});
-    $("mForm").reset(); toast("اتضاف "+name+" ✓ ابعتله الإيميل والباسورد");
+    await T.collection("members").doc(uid).set({name,email,role,active:true,perms:{...PERM_DEFAULTS},createdAt:Date.now(),by:me.uid});
+    $("mForm").reset(); toast(tr("اتضاف ")+name+tr(" ✓ ابعتله الإيميل والباسورد"));
   }catch(x){const c=x&&x.code||"";
-    err.textContent=/email-already-in-use/.test(c)?"الإيميل ده عليه حساب قبل كده.":/invalid-email/.test(c)?"الإيميل مكتوب غلط.":
-      /weak-password/.test(c)?"الباسورد ضعيف، خليه 6 حروف أو أكتر.":/operation-not-allowed|admin-restricted/.test(c)?"إضافة حسابات جديدة مقفولة في Firebase.":/network/.test(c)?"مفيش نت.":"مقدرتش أضيفه، جرّب تاني.";
+    err.textContent=/email-already-in-use/.test(c)?tr("الإيميل ده عليه حساب قبل كده."):/invalid-email/.test(c)?tr("الإيميل مكتوب غلط."):
+      /weak-password/.test(c)?tr("الباسورد ضعيف، خليه 6 حروف أو أكتر."):/operation-not-allowed|admin-restricted/.test(c)?tr("إضافة حسابات جديدة مقفولة في Firebase."):/network/.test(c)?tr("مفيش نت."):tr("مقدرتش أضيفه، جرّب تاني.");
     err.hidden=false}
-  finally{$("mSave").disabled=false;$("mSave").textContent="إضافة"}
+  finally{$("mSave").disabled=false;$("mSave").textContent=tr("إضافة")}
 });
 
 /* ---------- FAB ---------- */
@@ -804,92 +1218,101 @@ $("fab").onclick=()=>current?openPay(null):openEv(null);
 
 /* ---------- event form ---------- */
 function openEv(ev){
-  editEv=ev||null; $("evFormTitle").textContent=ev?"تعديل الإيفنت":"إيفنت جديد";
-  $("e-name").value=ev?ev.name:""; $("e-date").value=ev?(ev.date||""):today(); $("e-client").value=ev?(ev.client||""):""; $("e-agreed").value=ev&&ev.agreed?ev.agreed:"";
-  $("evDel").hidden=!ev; $("evDelConfirm").hidden=true; $("evSheet").hidden=false; setTimeout(()=>$("e-name").focus(),50);
+  editEv=ev||null; $("evFormTitle").textContent=ev?tr("تعديل الإيفنت"):tr("إيفنت جديد");
+  $("e-name").value=ev?ev.name:""; $("e-date").value=ev?(ev.date||""):today(); $("e-client").value=ev?(ev.client||""):"";
+  const money=can("money"), details=!ev||can("editEvent");
+  ["e-name","e-date","e-client"].forEach(id=>$(id).disabled=!details);
+  $("eAgreedBox").hidden=!money; $("e-agreed").value=ev&&agreedOf(ev)?agreedOf(ev):"";
+  $("eQuoteBox").hidden=!(money||!ev); eQuote.reset(ev?finOf(ev):null); $("e-err").hidden=true;
+  $("evDel").hidden=!ev||!can("deleteEvent"); $("evDelConfirm").hidden=true; $("evSheet").hidden=false; setTimeout(()=>$(details?"e-name":"e-agreed").focus(),50);
 }
 const closeEv=()=>{$("evSheet").hidden=true;editEv=null};
 $("evEditBtn").onclick=()=>openEv(events.find(e=>e.id===current));
 $("evCancel").onclick=closeEv;
 $("evSheet").addEventListener("click",e=>{if(e.target===$("evSheet"))closeEv()});
 $("evForm").addEventListener("submit",async e=>{
-  e.preventDefault(); const name=$("e-name").value.trim(); if(!name){toast("اكتب اسم الإيفنت");return}
-  const isNew=!editEv;
-  const r={id:editEv?editEv.id:newId(),name,date:$("e-date").value,client:$("e-client").value.trim(),agreed:parseFloat($("e-agreed").value)||0,createdAt:editEv?(editEv.createdAt||Date.now()):Date.now(),by:editEv?(editEv.by||(me&&me.uid)||""):((me&&me.uid)||"")};
+  e.preventDefault(); const name=$("e-name").value.trim(); if(!name){toast(tr("اكتب اسم الإيفنت"));return}
+  const isNew=!editEv, money=can("money"), details=isNew||can("editEvent"), quoteShown=money||isNew;
+  if(quoteShown&&!local&&!eQuote.has()){const er=$("e-err");er.textContent=tr("لازم ترفع عرض السعر النهائي المتفق عليه (PDF أو صورة).");er.hidden=false;return}
+  const r={id:editEv?editEv.id:newId(),name,date:$("e-date").value,client:$("e-client").value.trim(),createdAt:editEv?(editEv.createdAt||Date.now()):Date.now(),by:editEv?(editEv.by||(me&&me.uid)||""):((me&&me.uid)||"")};
+  if(local)r.agreed=parseFloat($("e-agreed").value)||0;
   $("evSave").disabled=true;
-  try{await putEvent(r);closeEv();if(isNew){toast("اتعمل الإيفنت ✓");openEvent(r.id)}else toast("اتعدّل")}
-  catch(err){toast("محصلش حفظ، جرّب تاني")} finally{$("evSave").disabled=false}
+  try{
+    if(details)await putEvent(r);
+    if(quoteShown){const q=await eQuote.commit(r.id);const fd={...q};if(money)fd.agreed=parseFloat($("e-agreed").value)||0;await putFin(r.id,fd)}
+    closeEv();if(isNew){toast(tr("اتعمل الإيفنت ✓"));openEvent(r.id)}else toast(tr("اتعدّل"))}
+  catch(err){toast(tr("محصلش حفظ، جرّب تاني"))} finally{$("evSave").disabled=false}
 });
 $("evDel").onclick=()=>{const n=pays.filter(p=>p.eventId===editEv.id).length+rcpts.filter(r=>r.eventId===editEv.id).length;
-  $("evDelMsg").textContent=n?"هيتمسح الإيفنت و"+fmt(n)+" تسديد ودفعة جوّاه. مش هينفع ترجّعهم.":"تمسح الإيفنت ده؟ مش هينفع ترجّعه.";
+  $("evDelMsg").textContent=n?tr("هيتمسح الإيفنت و")+fmt(n)+tr(" تسديد ودفعة جوّاه. مش هينفع ترجّعهم."):tr("تمسح الإيفنت ده؟ مش هينفع ترجّعه.");
   $("evDelConfirm").hidden=false};
 $("evDelNo").onclick=()=>{$("evDelConfirm").hidden=true};
 $("evDelYes").onclick=async()=>{const id=editEv.id;$("evDelYes").disabled=true;
-  try{await delEvent(id);closeEv();location.hash="";toast("اتمسح الإيفنت")}catch(e){toast("محصلش مسح")}finally{$("evDelYes").disabled=false}};
+  try{await delEvent(id);closeEv();location.hash="";toast(tr("اتمسح الإيفنت"))}catch(e){toast(tr("محصلش مسح"))}finally{$("evDelYes").disabled=false}};
 
 /* ---------- payment form ---------- */
-function drawMethods(){$("methods").replaceChildren(...METHODS.map(m=>{const b=el("button","chip",m);b.type="button";b.setAttribute("aria-pressed",String(m===method));b.onclick=()=>{method=m;drawMethods()};return b}))}
+function drawMethods(){$("methods").replaceChildren(...METHODS.map(m=>{const b=el("button","chip",tr(m));b.type="button";b.setAttribute("aria-pressed",String(m===method));b.onclick=()=>{method=m;drawMethods()};return b}))}
 function openPay(r){
   editPay=r||null; const ev=events.find(e=>e.id===current);
-  $("pFormTitle").textContent=(r?"تعديل تسديد":"تسديد جديد")+(ev?" – "+ev.name:"");
+  $("pFormTitle").textContent=(r?tr("تعديل تسديد"):tr("تسديد جديد"))+(ev?" – "+ev.name:"");
   $("f-amount").value=r?r.amount:""; $("f-date").value=r?r.date:today();
   $("f-item").value=r?r.item:""; $("f-payee").value=r?(r.payee||""):""; $("f-notes").value=r?(r.notes||""):"";
   $("f-excel").checked=r?!!r.inExcel:false; method=r?(r.method||METHODS[0]):METHODS[0];
-  $("pDel").hidden=!r; $("pDelConfirm").hidden=true; drawMethods(); pPhoto.reset(r&&r.attachId);
+  $("pDel").hidden=!r||!can("deletePay"); $("pDelConfirm").hidden=true; drawMethods(); pPhoto.reset(r&&r.attachId);
   $("pSheet").hidden=false; setTimeout(()=>$("f-amount").focus(),50);
 }
 const closePay=()=>{$("pSheet").hidden=true;editPay=null};
 $("pCancel").onclick=closePay;
 $("pSheet").addEventListener("click",e=>{if(e.target===$("pSheet"))closePay()});
 $("pForm").addEventListener("submit",async e=>{
-  e.preventDefault(); const amount=parseFloat($("f-amount").value); if(!(amount>0)){toast("اكتب المبلغ");return}
+  e.preventDefault(); const amount=parseFloat($("f-amount").value); if(!(amount>0)){toast(tr("اكتب المبلغ"));return}
   const wasEdit=!!editPay;
   const r={id:editPay?editPay.id:newId(),eventId:editPay?editPay.eventId:current,amount,date:$("f-date").value||today(),
     item:$("f-item").value.trim(),method,payee:$("f-payee").value.trim(),notes:$("f-notes").value.trim(),
     inExcel:$("f-excel").checked,createdAt:editPay?(editPay.createdAt||Date.now()):Date.now(),
     by:editPay?(editPay.by||(me&&me.uid)||""):((me&&me.uid)||""),attachId:null};
   $("pSave").disabled=true;
-  try{r.attachId=await pPhoto.commit(r.id);await putPay(r);closePay();toast(wasEdit?"اتعدّل":"اتسجّل ✓")}catch(err){toast("محصلش حفظ، جرّب تاني")}
+  try{r.attachId=await pPhoto.commit(r.id);await putPay(r);closePay();toast(wasEdit?tr("اتعدّل"):tr("اتسجّل ✓"))}catch(err){toast(tr("محصلش حفظ، جرّب تاني"))}
   finally{$("pSave").disabled=false}
 });
 $("pDel").onclick=()=>{$("pDelConfirm").hidden=false};
 $("pDelNo").onclick=()=>{$("pDelConfirm").hidden=true};
-$("pDelYes").onclick=async()=>{if(!editPay)return;try{await delPay(editPay.id);closePay();toast("اتمسح")}catch(e){toast("محصلش مسح")}};
+$("pDelYes").onclick=async()=>{if(!editPay)return;try{await delPay(editPay.id);closePay();toast(tr("اتمسح"))}catch(e){toast(tr("محصلش مسح"))}};
 
 /* ---------- export (current event) ---------- */
-const HEAD=["التاريخ","الإيفنت","البند","المبلغ","طريقة السداد","اتدفع لمين","ملاحظات","اتدخل الإكسل"];
+const HEAD=[tr("التاريخ"),tr("الإيفنت"),tr("البند"),tr("المبلغ"),tr("طريقة السداد"),tr("اتدفع لمين"),tr("ملاحظات"),tr("اتدخل الإكسل")];
 const evName=()=>{const e=events.find(x=>x.id===current);return e?e.name:""};
-const cells=r=>[r.date,evName(),r.item,r.amount,r.method,r.payee||"",r.notes||"",r.inExcel?"أيوه":"لا"];
+const cells=r=>[r.date,evName(),r.item,r.amount,tr(r.method||""),r.payee||"",r.notes||"",r.inExcel?tr("أيوه"):tr("لا")];
 function showMarkPrompt(ids,extra){
   const box=$("afterCopy"); box.replaceChildren(); if(extra)box.append(extra);
   const pend=ids.filter(id=>{const r=pays.find(x=>x.id===id);return r&&!r.inExcel});
   if(pend.length){
-    box.append(el("span",null,"بعد ما تلزقهم في الإكسل، تعلّم الـ "+fmt(pend.length)+" تسديد دول إنهم اتدخلوا؟"));
-    const a=el("div","actions"),y=el("button","btn primary","أيوه علّمهم"),n=el("button","btn","بعدين");
-    y.onclick=async()=>{y.disabled=true;for(const id of pend){const r=pays.find(x=>x.id===id);if(r)try{await putPay({...r,inExcel:true})}catch(e){}}box.hidden=true;toast("اتعلّموا ✓")};
+    box.append(el("span",null,tr("بعد ما تلزقهم في الإكسل، تعلّم الـ ")+fmt(pend.length)+tr(" تسديد دول إنهم اتدخلوا؟")));
+    const a=el("div","actions"),y=el("button","btn primary",tr("أيوه علّمهم")),n=el("button","btn",tr("بعدين"));
+    y.onclick=async()=>{y.disabled=true;for(const id of pend){const r=pays.find(x=>x.id===id);if(r)try{await putPay({...r,inExcel:true})}catch(e){}}box.hidden=true;toast(tr("اتعلّموا ✓"))};
     n.onclick=()=>box.hidden=true; a.append(y,n); box.append(a);
-  }else{const n=el("button","btn","تمام");n.onclick=()=>box.hidden=true;box.append(n)}
+  }else{const n=el("button","btn",tr("تمام"));n.onclick=()=>box.hidden=true;box.append(n)}
   box.hidden=false;
 }
 $("markAllBtn").onclick=()=>{
   const all=pays.filter(p=>p.eventId===current), pn=all.filter(p=>!p.inExcel);
   const toYes=pn.length>0, targets=toYes?pn:all;
   const box=$("afterCopy"); box.replaceChildren();
-  box.append(el("span",null,toYes?"تعلّم الـ "+fmt(pn.length)+" تسديد اللي لسه مادخلوش إنهم اتدخلوا الإكسل؟"
-                                 :"تشيل علامة «اتدخل الإكسل» من الـ "+fmt(all.length)+" تسديد؟"));
-  const a=el("div","actions"),y=el("button","btn primary",toYes?"أيوه علّمهم":"أيوه شيلها"),n=el("button","btn","لا");
+  box.append(el("span",null,toYes?tr("تعلّم الـ ")+fmt(pn.length)+tr(" تسديد اللي لسه مادخلوش إنهم اتدخلوا الإكسل؟")
+                                 :tr("تشيل علامة «اتدخل الإكسل» من الـ ")+fmt(all.length)+tr(" تسديد؟")));
+  const a=el("div","actions"),y=el("button","btn primary",toYes?tr("أيوه علّمهم"):tr("أيوه شيلها")),n=el("button","btn",tr("لا"));
   y.onclick=async()=>{y.disabled=true;let bad=0;
     for(const r of targets){try{await putPay({...r,inExcel:toYes})}catch(e){bad++}}
-    box.hidden=true;toast(bad?"فيه "+fmt(bad)+" محصلش حفظ، جرّب تاني":(toYes?"الإيفنت كله اتعلّم ✓":"اتشالت العلامة"))};
+    box.hidden=true;toast(bad?tr("فيه ")+fmt(bad)+tr(" محصلش حفظ، جرّب تاني"):(toYes?tr("الإيفنت كله اتعلّم ✓"):tr("اتشالت العلامة")))};
   n.onclick=()=>box.hidden=true; a.append(y,n); box.append(a); box.hidden=false;
 };
 $("copyBtn").onclick=()=>{
   const vis=visiblePays(), clean=v=>String(v).replace(/[\t\n\r]+/g," ");
   const tsv=[HEAD,...vis.map(cells)].map(r=>r.map(clean).join("\t")).join("\n"), ids=vis.map(r=>r.id);
   const fallback=()=>{const ta=el("textarea","copybox");ta.value=tsv;ta.readOnly=true;
-    const w=el("div");w.append(el("span",null,"النسخ التلقائي مش شغال هنا. علّم النص ده كله وانسخه:"),ta);
+    const w=el("div");w.append(el("span",null,tr("النسخ التلقائي مش شغال هنا. علّم النص ده كله وانسخه:")),ta);
     showMarkPrompt(ids,w);setTimeout(()=>{ta.focus();ta.select()},50)};
-  try{navigator.clipboard.writeText(tsv).then(()=>{toast("اتنسخ، الزقه في الإكسل");showMarkPrompt(ids)},fallback)}catch(e){fallback()}
+  try{navigator.clipboard.writeText(tsv).then(()=>{toast(tr("اتنسخ، الزقه في الإكسل"));showMarkPrompt(ids)},fallback)}catch(e){fallback()}
 };
 $("csvBtn").onclick=async()=>{
   const vis=visiblePays(), q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -898,7 +1321,7 @@ $("csvBtn").onclick=async()=>{
   try{const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download=safe+" - "+today()+".csv";document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),4000);showMarkPrompt(vis.map(r=>r.id))}
-  catch(e){toast("التنزيل مش شغال هنا، استخدم النسخ")}
+  catch(e){toast(tr("التنزيل مش شغال هنا، استخدم النسخ"))}
 };
 
 init();
