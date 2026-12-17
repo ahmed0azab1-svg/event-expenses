@@ -54,6 +54,14 @@ service cloud.firestore {
       allow delete: if can("deletePay", true) || can("deleteEvent", false);
     }
 
+    // Custody (cash handed to a team member). Everyone sees only their own entries;
+    // people with the giveCustody permission see everyone's and are the only ones who add, change or delete entries.
+    // Spending is not entered here: each person's own event expenses are deducted from their custody in the app.
+    match /team/main/custody/{id} {
+      allow read: if can("giveCustody", false) || (isMember() && resource.data.memberId == request.auth.uid);
+      allow create, update, delete: if can("giveCustody", false);
+    }
+
     // Photos and quote files (big files are split into <id>_0, <id>_1 ... parts).
     match /team/main/attachments/{id} {
       allow read: if isMember() && (resource.data.get("kind", "") != "quote" || can("money", true));
