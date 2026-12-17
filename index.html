@@ -170,6 +170,37 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .perms .check input{width:18px;height:18px}
 .perms-h{font-size:.78rem;color:var(--muted)}
 .ev-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.c-sel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.c-sel select{width:auto;flex:1 1 180px}
+.c-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.c-table th,.c-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
+.c-table th{color:var(--muted);font-weight:500;font-size:.78rem}
+.c-table td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.c-table tr.click{cursor:pointer}
+.c-table tr.click:hover td{background:var(--bg)}
+.tscroll{overflow-x:auto}
+.a.out{color:var(--danger)} .a.ret{color:var(--muted)}
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff!important;color:#000!important}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#111;font-family:var(--f-body);font-size:11pt}
+  #printArea h1{font-family:var(--f-display);font-size:18pt;margin:0 0 2mm}
+  #printArea h2{font-family:var(--f-display);font-size:12.5pt;margin:6mm 0 2mm}
+  #printArea .pmeta{color:#555;font-size:9.5pt;margin-bottom:4mm}
+  #printArea .psum{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:3mm 0 2mm}
+  #printArea .psum div{border:1px solid #ccc;border-radius:2mm;padding:2.5mm}
+  #printArea .psum b{display:block;font-size:13pt;font-variant-numeric:tabular-nums}
+  #printArea .psum span{font-size:8.5pt;color:#555}
+  #printArea table{width:100%;border-collapse:collapse;margin-bottom:2mm;page-break-inside:auto}
+  #printArea th,#printArea td{border-bottom:1px solid #ddd;padding:1.8mm 1.5mm;text-align:start;font-size:9.5pt;vertical-align:top}
+  #printArea th{background:#f2f2f2;font-weight:600}
+  #printArea td.n,#printArea th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #printArea tr.sub td{font-weight:700;background:#fafafa}
+  #printArea .pfoot{margin-top:6mm;color:#777;font-size:8.5pt}
+  #printArea tr{page-break-inside:avoid}
+}
 .copybox{width:100%;height:120px;font-family:ui-monospace,monospace;font-size:.75rem;direction:ltr}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 </style>
@@ -201,11 +232,12 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
       <p class="sub" id="hello">اعمل إيفنت، وادخل جوّاه سجّل كل تسديد.</p>
     </div>
     <div class="top-side"><span class="status" id="status">جاري التحميل…</span>
-      <div class="top-links"><button class="signout" id="teamBtn" hidden>الفريق</button><button class="signout" id="myPassBtn" hidden>باسوردي</button><button class="signout" id="signOutBtn" hidden>خروج</button><button class="signout" id="langBtn"></button></div></div>
+      <div class="top-links"><button class="signout" id="custodyBtn" hidden>العهدة</button><button class="signout" id="teamBtn" hidden>الفريق</button><button class="signout" id="myPassBtn" hidden>باسوردي</button><button class="signout" id="signOutBtn" hidden>خروج</button><button class="signout" id="langBtn"></button></div></div>
   </div>
   <div class="summary">
     <div class="tile"><div class="lbl">الإيفنتات</div><div class="val num" id="hEvents">0</div><div class="meta" id="hTotal">0 ج.م</div></div>
     <div class="tile pending"><div class="lbl">لسه مادخلش الإكسل</div><div class="val num" id="hPend">0</div><div class="meta" id="hPendCnt">0 تسديد</div></div>
+    <div class="tile wide" id="hCustodyTile" hidden><div class="lbl">عهدتي</div><div class="val num" id="hCustody">0</div><div class="meta" id="hCustodyMeta"></div></div>
     <div class="tile wide" id="hMoneyTile"><div class="lbl">فلوس العملاء</div><div class="val num" id="hLeft">0</div><div class="meta" id="hGot">وصل 0 ج.م</div></div>
   </div>
   <div id="events" class="events"></div>
@@ -250,6 +282,33 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   </div>
   <div id="afterCopy" hidden class="confirm"></div>
   <div id="list" class="list"></div>
+</div>
+
+<!-- ============ Custody (separate from events) ============ -->
+<div class="wrap" dir="rtl" id="custodyView" hidden>
+  <button class="back" id="custodyBack">→ كل الإيفنتات</button>
+  <div><h1>العهدة</h1><p class="sub">الفلوس اللي بتتسلّم لحد من الفريق. أي مصروف بيسجّله في الإيفنتات بيتخصم من عهدته لوحده.</p></div>
+  <section class="acct" id="cTeamBox" hidden>
+    <h2 class="sec-h" style="margin:0">عهدة الفريق</h2>
+    <div class="tscroll"><table class="c-table"><thead><tr><th>الاسم</th><th>استلم</th><th>مصاريف الإيفنتات</th><th>رجّع</th><th>الباقي معاه</th></tr></thead><tbody id="cTeamRows"></tbody></table></div>
+  </section>
+  <section class="acct">
+    <div class="c-sel" id="cSelRow" hidden><label for="c-who">عهدة:</label><select id="c-who"></select></div>
+    <h2 class="sec-h" style="margin:0" id="cWhoTitle">عهدتي</h2>
+    <div class="nums3">
+      <div><div class="lbl">استلم</div><div class="v num" id="cGot">0</div></div>
+      <div><div class="lbl">مصاريف الإيفنتات</div><div class="v num" id="cSpent">0</div></div>
+      <div><div class="lbl">الباقي معاه</div><div class="v got num" id="cLeft">0</div></div>
+    </div>
+    <p class="hint" id="cReturned" hidden></p>
+    <div class="actions">
+      <button class="btn small primary" id="cGiveBtn" hidden>+ ادّي عهدة</button>
+      <button class="btn small" id="cReturnBtn" hidden>+ رجّع عهدة</button>
+      <button class="btn small" id="cReportBtn">📄 تقرير PDF</button>
+    </div>
+    <div class="rlist" id="cList"></div>
+    <div class="empty" id="cEmpty" hidden><b>مفيش عهدة لسه</b><span>لما تستلم عهدة هتظهر هنا، ومعاها المصاريف اللي بتسجّلها في الإيفنتات.</span></div>
+  </section>
 </div>
 
 <!-- ============ No access ============ -->
@@ -331,6 +390,29 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
     </div>
   </form>
 </div>
+<!-- custody entry form -->
+<div class="sheet-bg" id="cSheet" hidden>
+  <form class="sheet" id="cForm" dir="rtl" autocomplete="off">
+    <h2 id="cFormTitle"></h2>
+    <div class="two">
+      <div class="field"><label for="c-amount">المبلغ (ج.م)</label><input id="c-amount" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+      <div class="field"><label for="c-date">التاريخ</label><input id="c-date" type="date" required></div>
+    </div>
+    <div class="field"><label>إزاي</label><div class="chips" id="cMethods"></div></div>
+    <div class="field"><label for="c-notes">ملاحظات (اختياري)</label><input id="c-notes" placeholder="رقم الإيصال، رقم التحويل…"></div>
+    <div class="field photo-field" id="cPhotoBox"><label>صورة التحويل / الإيصال (اختياري)</label></div>
+    <p class="err" id="c-err" hidden></p>
+    <div id="cDelConfirm" class="confirm" hidden>
+      <span>تمسح الحركة دي من العهدة؟ مش هينفع ترجّعها.</span>
+      <div class="actions"><button type="button" class="btn danger" id="cDelYes">أيوه امسح</button><button type="button" class="btn" id="cDelNo">لا</button></div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="cSave">حفظ</button>
+      <button type="button" class="btn" id="cCancel">إلغاء</button>
+      <button type="button" class="btn danger" id="cDel" hidden>مسح</button>
+    </div>
+  </form>
+</div>
 <!-- change my password -->
 <div class="sheet-bg" id="pwSheet" hidden>
   <form class="sheet" id="pwForm" dir="rtl" autocomplete="off">
@@ -370,6 +452,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   <iframe id="pdfFrame" title="الملف" hidden></iframe>
   <div class="actions"><a class="btn" id="fileOpen" target="_blank" rel="noopener" hidden>فتح الملف</a><button class="btn" id="photoClose">قفل</button></div>
 </div>
+<div id="printArea"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -631,7 +714,56 @@ window.EVX_EN={
 "📄 غيّر الملف": "📄 Replace file",
 "📎 الصورة": "📎 Photo",
 "📷 ضيف صورة": "📷 Add photo",
-"📷 غيّر الصورة": "📷 Change photo"
+"📷 غيّر الصورة": "📷 Change photo",
+" من العهدة": " from custody",
+"+ ادّي عهدة": "+ Give custody",
+"+ رجّع عهدة": "+ Record return",
+"+ صرفت من العهدة": "+ Spent from custody",
+"إزاي": "How",
+"ادّي عهدة": "Give custody",
+"استلم": "Received",
+"استلم عهدة": "Received custody",
+"استلمت ": "Received ",
+"اكتب صرفتها في إيه": "Enter what it was spent on",
+"الباقي معاه": "Balance left",
+"العهدة": "Custody",
+"الفلوس اللي بتتسلّم لحد من الفريق يصرف منها، وكل اللي اتصرف منها.": "Cash handed to a team member to spend from, and everything spent from it.",
+"تمسح الحركة دي من العهدة؟ مش هينفع ترجّعها.": "Delete this custody entry? This can't be undone.",
+"رجّع": "Returned",
+"رجّع ": "Returned ",
+"رجّع عهدة": "Record a return",
+"رجّع من العهدة": "Returned from custody",
+"صرف": "Spent",
+"صرف من العهدة": "Spent from custody",
+"صرفت ": "Spent ",
+"صرفت من العهدة": "Spent from custody",
+"صرفتها في إيه": "What it was spent on",
+"صورة الإيصال / التحويل (اختياري)": "Receipt / transfer photo (optional)",
+"عهدة ": "Custody: ",
+"عهدة الفريق": "Team custody",
+"عهدة:": "Custody of:",
+"عهدتي": "My custody",
+"لما تستلم عهدة أو تصرف منها هتظهر هنا.": "Custody you receive or spend will show here.",
+"مثلاً: مواصلات، طباعة، أكل الفريق": "e.g. transport, printing, team meals",
+"محدش معاه عهدة لسه": "No one has custody yet",
+"مفيش حركات في العهدة لسه": "No custody entries yet",
+"يدّي عهدة ويشوف عهدة الفريق كلها": "Gives custody and sees the whole team's custody",
+"اتطلع": "Generated",
+"الاستلام والاسترجاع": "Received and returned",
+"الباقي = اللي استلمه − اللي رجّعه − المصاريف اللي سجّلها في الإيفنتات من تاريخ أول عهدة.": "Balance = received − returned − expenses they recorded in events since their first custody.",
+"الفلوس اللي بتتسلّم لحد من الفريق. أي مصروف بيسجّله في الإيفنتات بيتخصم من عهدته لوحده.": "Cash handed to a team member. Every expense they record in events is deducted from their custody automatically.",
+"المصاريف حسب الإيفنت": "Expenses by event",
+"النوع": "Type",
+"تقرير عهدة": "Custody report",
+"زيادة عليه": "Over by",
+"عهدة": "Custody",
+"لحد": "to",
+"لما تستلم عهدة هتظهر هنا، ومعاها المصاريف اللي بتسجّلها في الإيفنتات.": "Custody you receive will show here, with the expenses you record in events.",
+"مصاريف الإيفنتات": "Event expenses",
+"مفيش عهدة لسه": "No custody yet",
+"مفيش مصاريف متسجّلة من تاريخ أول عهدة": "No expenses recorded since the first custody",
+"من": "From",
+"📄 تقرير PDF": "📄 PDF report"
 };
 </script>
 <script>
@@ -658,15 +790,15 @@ function setLang(l){try{localStorage.setItem("evx-lang",l)}catch(e){} location.r
 const LOC=LANG==="en"?"en-US":"ar-EG";
 const METHODS=["كاش","إنستاباي","فودافون كاش","تحويل بنكي","فيزا","شيك"];
 const $=id=>document.getElementById(id);
-let events=[], pays=[], rcpts=[], fin={};  // events, outgoing payments, client receipts, finance per event (agreed + quote)
-let current=null, teamMode=false;     // open event id / team page
+let events=[], pays=[], rcpts=[], fin={}, custody=[];  // events, outgoing payments, client receipts, finance per event (agreed + quote)
+let current=null, teamMode=false, custodyMode=false, custodyWho=null;     // open event id / team page
 let filter="all", method=METHODS[0], rMethod=METHODS[1], editEv=null, editPay=null, editR=null;
 let db=null, local=false, needLogin=false, unsubs=[], dataUnsubs=[]; const LS="evx-v2";
 let me=null, T=null, team=null, myMember=null, members=[], noAccess=false, cfgRef=null, sec=null, renaming=null, justLoggedIn=false;
 const isAdmin=()=>!local&&me&&((team&&team.owner===me.uid)||(myMember&&myMember.active&&myMember.role==="admin"));
 // Per-person permissions. The owner always has all of them. Firestore rules enforce the same.
-const PERM_DEFAULTS={addEvent:true,editEvent:true,deleteEvent:false,money:true,deletePay:true};
-const PERM_LABELS={addEvent:tr("يضيف إيفنت جديد"),editEvent:tr("يعدّل بيانات الإيفنت (الاسم والتاريخ والعميل)"),deleteEvent:tr("يمسح إيفنت"),money:tr("يشوف حساب العميل وعرض السعر ويسجّل دفعات العميل"),deletePay:tr("يمسح تسديدات ودفعات")};
+const PERM_DEFAULTS={addEvent:true,editEvent:true,deleteEvent:false,money:true,deletePay:true,giveCustody:false};
+const PERM_LABELS={addEvent:tr("يضيف إيفنت جديد"),editEvent:tr("يعدّل بيانات الإيفنت (الاسم والتاريخ والعميل)"),deleteEvent:tr("يمسح إيفنت"),money:tr("يشوف حساب العميل وعرض السعر ويسجّل دفعات العميل"),deletePay:tr("يمسح تسديدات ودفعات"),giveCustody:tr("يدّي عهدة ويشوف عهدة الفريق كلها")};
 const isOwnerMe=()=>!local&&!!me&&!!team&&team.owner===me.uid;
 function can(p){
   if(local||isOwnerMe())return true;
@@ -758,8 +890,8 @@ function stopData(){dataUnsubs.forEach(f=>f());dataUnsubs=[];subMoney=null}
 let subMoney=null;
 function resub(){ // (re)subscribe; the client-money collections only for people allowed to see them
   if(noAccess||!myMember)return;
-  const m=can("money"); if(dataUnsubs.length&&m===subMoney)return;
-  stopData(); subMoney=m; if(!m){rcpts=[];fin={}} subscribe(m);
+  const m=can("money"), key=m+"|"+can("giveCustody"); if(dataUnsubs.length&&key===subMoney)return;
+  stopData(); subMoney=key; custody=[]; if(!m){rcpts=[];fin={}} subscribe(m);
 }
 function stopAll(){stopData();unsubs.forEach(f=>f());unsubs=[]}
 
@@ -836,6 +968,9 @@ function subscribe(money){
     dataUnsubs.push(db.collection("finance").onSnapshot(opt,s=>{fin={};s.docs.forEach(d=>fin[d.id]=d.data());done(s);render()},fail));
   }
   dataUnsubs.push(db.collection("members").onSnapshot(s=>{members=map(s);render()},()=>{}));
+  // custody: managers see everyone's, everyone else only their own entries
+  const cq=can("giveCustody")?db.collection("custody"):db.collection("custody").where("memberId","==",me.uid);
+  dataUnsubs.push(cq.onSnapshot(s=>{custody=map(s);render()},()=>{}));
 }
 
 /* ---------- sign in ---------- */
@@ -879,24 +1014,27 @@ $("noAccessOut").onclick=()=>firebase.auth().signOut();
 
 /* ---------- routing: #ev-<id> opens an event ---------- */
 function route(){
-  const h=location.hash.slice(1); current=h.startsWith("ev-")?h.slice(3):null; teamMode=h==="team";
+  const h=location.hash.slice(1); current=h.startsWith("ev-")?h.slice(3):null; teamMode=h==="team"; custodyMode=h==="custody";
   filter="all"; $("afterCopy").hidden=true; render(); window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
 function openEvent(id){location.hash="ev-"+id}
 $("backBtn").onclick=()=>{location.hash=""};
 $("teamBack").onclick=()=>{location.hash=""};
+$("custodyBack").onclick=()=>{location.hash=""};
+$("custodyBtn").onclick=()=>{location.hash="custody"};
 $("teamBtn").onclick=()=>{location.hash="team"};
 
 /* ---------- render ---------- */
 function render(){
   $("loginView").hidden=!needLogin;
   $("noAccessView").hidden=needLogin||!noAccess;
-  const blocked=needLogin||noAccess, showTeam=!blocked&&teamMode&&isAdmin();
-  $("teamView").hidden=!showTeam;
+  const blocked=needLogin||noAccess, showTeam=!blocked&&teamMode&&isAdmin(), showCust=!blocked&&!local&&custodyMode;
+  $("teamView").hidden=!showTeam; $("custodyView").hidden=!showCust;
+  $("custodyBtn").hidden=blocked||local;
   $("teamBtn").hidden=!isAdmin();
   if(me&&myMember&&myMember.name)$("hello").textContent=tr("أهلاً ")+myMember.name+" 👋";
-  if(blocked||showTeam){$("homeView").hidden=$("eventView").hidden=$("fab").hidden=true;if(showTeam)renderTeam();return}
+  if(blocked||showTeam||showCust){$("homeView").hidden=$("eventView").hidden=$("fab").hidden=true;if(showTeam)renderTeam();if(showCust)renderCustody();return}
   $("fab").hidden=!current&&!can("addEvent");
   const ev=current&&events.find(e=>e.id===current);
   if(current&&!ev&&events.length){current=null}
@@ -916,6 +1054,8 @@ function renderHome(){
   events.forEach(ev=>{const g=sum(rcpts.filter(r=>r.eventId===ev.id)),a=agreedOf(ev);gotAll+=g;if(a>0)left+=Math.max(0,a-g)});
   $("hLeft").textContent=tr("باقي ")+money_(left);
   $("hGot").textContent=tr("وصل ")+money_(gotAll)+tr(" من العملاء");
+  const myC=me?custodyStats(me.uid):null; $("hCustodyTile").hidden=!(myC&&myC.any);
+  if(myC&&myC.any){$("hCustody").textContent=tr("باقي ")+money_(myC.left);$("hCustodyMeta").textContent=tr("استلمت ")+money_(myC.given)+" · "+tr("مصاريف ")+money_(myC.spent)}
   const box=$("events"); box.replaceChildren();
   if(!events.length){
     const e=el("div","empty");e.append(el("b",null,tr("لسه مفيش إيفنتات")),el("span",null,tr("دوس «+ إيفنت جديد» تحت، واكتب اسم الإيفنت، وبعدها ادخل جوّاه وسجّل التسديدات.")));
@@ -1212,6 +1352,134 @@ $("mForm").addEventListener("submit",async e=>{
     err.hidden=false}
   finally{$("mSave").disabled=false;$("mSave").textContent=tr("إضافة")}
 });
+
+/* ---------- custody (separate from events) ----------
+   entries: kind "give" (handed to the person) or "return" (they gave cash back) */
+/* What's left with a person = received − returned − the expenses they recorded in events,
+   counting only expenses dated on or after the first time they received custody. */
+function custodyStats(uid){
+  const mine=custody.filter(c=>c.memberId===uid&&(c.kind||"give")!=="spend"), s=k=>sum(mine.filter(c=>(c.kind||"give")===k));
+  const gives=mine.filter(c=>(c.kind||"give")==="give").map(c=>c.date||"").filter(Boolean).sort();
+  const since=gives[0]||null;
+  const exp=since?pays.filter(p=>p.by===uid&&(p.date||"")>=since):[];
+  const given=s("give"), returned=s("return"), spent=sum(exp);
+  return {given,returned,spent,left:given-returned-spent,any:mine.length>0,entries:mine,exp,since};
+}
+const cMgr=()=>can("giveCustody");
+let cKind="give", editC=null, cMethod=METHODS[0];
+const cPhoto=photoField("cPhotoBox");
+function drawCMethods(){$("cMethods").replaceChildren(...METHODS.map(m=>{const b=el("button","chip",tr(m));b.type="button";b.setAttribute("aria-pressed",String(m===cMethod));b.onclick=()=>{cMethod=m;drawCMethods()};return b}))}
+function renderCustody(){
+  const mgr=cMgr();
+  // who are we looking at
+  if(!mgr||!custodyWho)custodyWho=custodyWho&&mgr?custodyWho:(me&&me.uid);
+  const people=[...members].filter(m=>m.active!==false).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  $("cTeamBox").hidden=!mgr; $("cSelRow").hidden=!mgr;
+  if(mgr){
+    const sel=$("c-who"); sel.replaceChildren(...people.map(m=>{const o=new Option((m.name||m.email)+(me&&m.id===me.uid?tr(" (انت)"):""),m.id);return o}));
+    if(!people.some(m=>m.id===custodyWho))custodyWho=me&&me.uid; sel.value=custodyWho;
+    const rows=$("cTeamRows"); rows.replaceChildren();
+    people.map(m=>({m,st:custodyStats(m.id)})).filter(x=>x.st.any).forEach(({m,st})=>{
+      const tr_=el("tr","click"); tr_.onclick=()=>{custodyWho=m.id;render();window.scrollTo(0,0)};
+      tr_.append(el("td",null,m.name||m.email),el("td","n",money_(st.given)),el("td","n",money_(st.spent)),el("td","n",money_(st.returned)),el("td","n",money_(st.left)));
+      rows.append(tr_);
+    });
+    if(!rows.childNodes.length){const r=el("tr"),d=el("td",null,tr("محدش معاه عهدة لسه"));d.colSpan=5;r.append(d);rows.append(r)}
+  }
+  const self=me&&custodyWho===me.uid, st=custodyStats(custodyWho);
+  $("cWhoTitle").textContent=self?tr("عهدتي"):tr("عهدة ")+nameOf(custodyWho);
+  $("cGot").textContent=money_(st.given); $("cSpent").textContent=money_(st.spent);
+  const L=$("cLeft"); L.textContent=money_(st.left); L.className="v num "+(st.left<0?"over":"got");
+  $("cReturned").hidden=!st.returned; $("cReturned").textContent=tr("رجّع ")+money_(st.returned)+tr(" من العهدة");
+  $("cGiveBtn").hidden=!mgr; $("cReturnBtn").hidden=!mgr;
+  const list=$("cList"); list.replaceChildren();
+  // custody handovers/returns + the person's event expenses, newest first
+  const ent=[...st.entries.map(c=>({t:"c",d:c.date||"",at:c.createdAt||0,c})),...st.exp.map(p=>({t:"p",d:p.date||"",at:p.createdAt||0,p}))]
+    .sort((a,b)=>b.d.localeCompare(a.d)||b.at-a.at);
+  $("cEmpty").hidden=!!ent.length; list.hidden=!ent.length;
+  ent.forEach(x=>{
+    if(x.t==="p"){const p=x.p, ev=events.find(e=>e.id===p.eventId), b=el("button","rrow"); b.type="button";
+      b.onclick=()=>{if(ev)openEvent(ev.id)};
+      const l=el("span","l"); l.append(el("span",null,(p.item||"—")+(p.attachId?" 📎":"")),el("small",null,[fmtDate(p.date,true),ev?ev.name:"",p.payee?"← "+p.payee:""].filter(Boolean).join(" · ")));
+      b.append(l,el("span","a num out","− "+money_(p.amount))); list.append(b); return}
+    const c=x.c, k=c.kind||"give", b=el("button","rrow"); b.type="button";
+    if(mgr)b.onclick=()=>openC(k,c); else b.style.cursor="default";
+    const label=k==="give"?tr("استلم عهدة"):tr("رجّع من العهدة");
+    const l=el("span","l"); l.append(el("span",null,label+(c.attachId?" 📎":"")),
+      el("small",null,[fmtDate(c.date,true),c.method?tr(c.method):"",c.payee?"← "+c.payee:"",c.notes,c.by&&c.by!==c.memberId&&nameOf(c.by)?tr("سجّلها ")+nameOf(c.by):""].filter(Boolean).join(" · ")));
+    b.append(l,el("span","a num"+(k==="return"?" ret":""),(k==="give"?"+ ":"− ")+money_(c.amount)));
+    list.append(b);
+  });
+}
+$("c-who").onchange=e=>{custodyWho=e.target.value;render()};
+
+/* PDF report: a print-only page (the browser's "Save as PDF") with the person's custody,
+   their expenses split by event with subtotals, and the balance left with them. */
+function custodyReport(uid){
+  const st=custodyStats(uid), who=nameOf(uid)||"—", P=$("printArea"); P.replaceChildren();
+  P.setAttribute("dir",LANG==="en"?"ltr":"rtl");
+  const cell=(tag,txt,cls)=>{const c=el(tag,cls||null,txt);return c};
+  P.append(el("h1",null,tr("تقرير عهدة")+" – "+who));
+  P.append(el("div","pmeta",[tr("من")+" "+(st.since?fmtDate(st.since,true):"—"),tr("لحد")+" "+fmtDate(today(),true),tr("اتطلع")+" "+new Date().toLocaleString(LOC)].join(" · ")));
+  const sm=el("div","psum");
+  [[tr("استلم"),st.given],[tr("مصاريف الإيفنتات"),st.spent],[tr("رجّع"),st.returned],[st.left<0?tr("زيادة عليه"):tr("الباقي معاه"),Math.abs(st.left)]]
+    .forEach(([l,v])=>{const d=el("div");d.append(el("span",null,l),el("b",null,money_(v)));sm.append(d)});
+  P.append(sm);
+  // handovers / returns
+  P.append(el("h2",null,tr("الاستلام والاسترجاع")));
+  const t1=el("table"), h1=el("tr"); [tr("التاريخ"),tr("النوع"),tr("طريقة السداد"),tr("ملاحظات"),tr("المبلغ")].forEach((x,i)=>h1.append(cell("th",x,i===4?"n":"")));
+  t1.append(h1);
+  [...st.entries].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(c=>{const r=el("tr"),k=c.kind||"give";
+    r.append(cell("td",fmtDate(c.date,true)),cell("td",k==="give"?tr("استلم عهدة"):tr("رجّع من العهدة")),cell("td",c.method?tr(c.method):""),cell("td",c.notes||""),cell("td",(k==="give"?"+ ":"− ")+money_(c.amount),"n"));t1.append(r)});
+  if(!st.entries.length){const r=el("tr"),d=cell("td","—");d.colSpan=5;r.append(d);t1.append(r)}
+  P.append(t1);
+  // expenses by event
+  P.append(el("h2",null,tr("المصاريف حسب الإيفنت")));
+  const byEv=new Map(); st.exp.forEach(p=>{if(!byEv.has(p.eventId))byEv.set(p.eventId,[]);byEv.get(p.eventId).push(p)});
+  const t2=el("table"), h2=el("tr"); [tr("التاريخ"),tr("البند"),tr("اتدفع لمين"),tr("طريقة السداد"),tr("المبلغ")].forEach((x,i)=>h2.append(cell("th",x,i===4?"n":"")));
+  t2.append(h2);
+  [...byEv.entries()].sort((a,b)=>{const ea=events.find(e=>e.id===a[0]),eb=events.find(e=>e.id===b[0]);return ((ea&&ea.date)||"").localeCompare((eb&&eb.date)||"")}).forEach(([eid,list])=>{
+    const ev=events.find(e=>e.id===eid), hr=el("tr","sub"), hd=cell("td",(ev?ev.name:tr("إيفنت"))+(ev&&ev.date?" – "+fmtDate(ev.date,true):""));hd.colSpan=4;
+    hr.append(hd,cell("td",money_(sum(list)),"n")); t2.append(hr);
+    list.sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(p=>{const r=el("tr");
+      r.append(cell("td",fmtDate(p.date,true)),cell("td",p.item||"—"),cell("td",p.payee||""),cell("td",p.method?tr(p.method):""),cell("td",money_(p.amount),"n"));t2.append(r)});
+  });
+  if(!st.exp.length){const r=el("tr"),d=cell("td",tr("مفيش مصاريف متسجّلة من تاريخ أول عهدة"));d.colSpan=5;r.append(d);t2.append(r)}
+  const tot=el("tr","sub"),td=cell("td",tr("إجمالي المصاريف"));td.colSpan=4;tot.append(td,cell("td",money_(st.spent),"n"));t2.append(tot);
+  P.append(t2);
+  P.append(el("div","pfoot",tr("الباقي = اللي استلمه − اللي رجّعه − المصاريف اللي سجّلها في الإيفنتات من تاريخ أول عهدة.")));
+  const old=document.title; document.title=tr("عهدة")+" "+who+" "+today();
+  const done=()=>{document.title=old;window.removeEventListener("afterprint",done)}; window.addEventListener("afterprint",done);
+  setTimeout(()=>{window.print();setTimeout(done,1500)},50);
+}
+$("cReportBtn").onclick=()=>custodyReport(custodyWho);
+function openC(kind,c){
+  editC=c||null; cKind=kind; const who=c?c.memberId:custodyWho;
+  $("cFormTitle").textContent=(kind==="give"?tr("ادّي عهدة"):tr("رجّع عهدة"))+" – "+nameOf(who);
+  $("c-amount").value=c?c.amount:""; $("c-date").value=c?c.date:today();
+  $("c-notes").value=c?(c.notes||""):"";
+  cMethod=c?(c.method||METHODS[0]):METHODS[0]; drawCMethods(); cPhoto.reset(c&&c.attachId);
+  $("c-err").hidden=true; $("cDel").hidden=!c||!cMgr(); $("cDelConfirm").hidden=true; $("cSheet").hidden=false; setTimeout(()=>$("c-amount").focus(),50);
+}
+const closeC=()=>{$("cSheet").hidden=true;editC=null};
+$("cGiveBtn").onclick=()=>openC("give",null);
+$("cReturnBtn").onclick=()=>openC("return",null);
+$("cCancel").onclick=closeC;
+$("cSheet").addEventListener("click",e=>{if(e.target===$("cSheet"))closeC()});
+$("cForm").addEventListener("submit",async e=>{
+  e.preventDefault(); const amount=parseFloat($("c-amount").value), err=$("c-err");
+  if(!(amount>0)){err.textContent=tr("اكتب المبلغ");err.hidden=false;return}
+  const id=editC?editC.id:newId(), wasEdit=!!editC;
+  const r={memberId:editC?editC.memberId:custodyWho,kind:cKind,amount,date:$("c-date").value||today(),method:cMethod,
+    notes:$("c-notes").value.trim(),
+    by:editC?(editC.by||me.uid):me.uid,createdAt:editC?(editC.createdAt||Date.now()):Date.now(),attachId:null};
+  $("cSave").disabled=true;
+  try{r.attachId=await cPhoto.commit(id);await db.collection("custody").doc(id).set(r);closeC();toast(wasEdit?tr("اتعدّل"):tr("اتسجّل ✓"))}
+  catch(x){toast(tr("محصلش حفظ، جرّب تاني"))} finally{$("cSave").disabled=false}
+});
+$("cDel").onclick=()=>{$("cDelConfirm").hidden=false};
+$("cDelNo").onclick=()=>{$("cDelConfirm").hidden=true};
+$("cDelYes").onclick=async()=>{if(!editC)return;const c=editC;try{await db.collection("custody").doc(c.id).delete();if(c.attachId)delAttach(c.attachId);closeC();toast(tr("اتمسح"))}catch(e){toast(tr("محصلش مسح"))}};
 
 /* ---------- FAB ---------- */
 $("fab").onclick=()=>current?openPay(null):openEv(null);
