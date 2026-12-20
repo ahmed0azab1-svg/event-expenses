@@ -6,27 +6,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="تسديدات">
-<meta name="theme-color" content="#1D5FD1">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Alexandria:wght@500;600;700&display=swap">
 <style>
-/* Layout: two phone screens — a list of event folders, and inside one event its payments ledger; bottom-sheet forms */
+/* Event Era look (Event Management palette only): Night + Khaki + Seasalt, with Teal for what is done.
+   No red or rose anywhere: what still needs doing is a light khaki on a dark khaki chip. */
 :root{
-  --bg:#F3F5F7; --surface:#FFFFFF; --ink:#16212B; --muted:#5E6B78; --line:#DDE3E9;
-  --accent:#1D5FD1; --accent-ink:#FFFFFF; --pending:#B26A00; --pending-bg:#FFF2DC;
-  --done:#1E7A4C; --done-bg:#E2F4EA; --danger:#C0352B;
+  --night:#000000; --khaki:#B9A583; --khaki-dk:#6C6252; --seasalt:#F9F7F4;
+  --bg:#000000; --surface:#141311; --surface-2:#1E1C19; --ink:var(--seasalt); --muted:#ADA89F; --line:#2B2824;
+  --accent:var(--khaki); --accent-ink:var(--night); --pending:#D8C6A4; --pending-bg:#2E271D;
+  --done:#2FB3AC; --done-bg:#0B2E2D; --danger:#D8C6A4;
   --f-body:"IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
-  --f-display:"Readex Pro", "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  --f-display:"Alexandria", "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0E141A; --surface:#17202A; --ink:#E6ECF2; --muted:#93A1AF; --line:#283442;
-  --accent:#5B93F5; --accent-ink:#0B1220; --pending:#F2B45A; --pending-bg:#3A2A10;
-  --done:#5CC98F; --done-bg:#12301F; --danger:#F07167; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0E141A; --surface:#17202A; --ink:#E6ECF2; --muted:#93A1AF; --line:#283442;
-  --accent:#5B93F5; --accent-ink:#0B1220; --pending:#F2B45A; --pending-bg:#3A2A10;
-  --done:#5CC98F; --done-bg:#12301F; --danger:#F07167; color-scheme:dark}
-
+.brand{display:flex;flex-direction:column;gap:6px;min-width:0}
+.logo{height:38px;width:auto;color:var(--seasalt);display:block}
+.brand .app{font-family:var(--f-display);font-weight:500;font-size:.95rem;color:var(--khaki);margin:0}
+.login .logo{height:48px;margin-bottom:6px}
+.wrap > .topbar:first-child{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.tile .val, .ev .total, .row .amt, .nums3 .v{letter-spacing:-.01em}
+/* all amounts in plain white */
+.tile .val,.tile.pending .val,.ev .total,.row .amt,.nums3 .v,.nums3 .v.got,.nums3 .v.left,.nums3 .v.over,
+.rrow .a,.rrow .a.out,.rrow .a.ret,.ev .client-line b,.ev .client-line b.ok{color:var(--seasalt)!important}
+.chip[aria-pressed="true"]{background:var(--khaki)!important;color:var(--night)!important;border-color:var(--khaki)!important}
+.fab{box-shadow:0 10px 30px rgba(0,0,0,.45)!important}
+.sheet{border-top:2px solid var(--khaki)}
+.bar > i{background:var(--khaki)!important}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}
@@ -202,7 +209,38 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   #printArea tr{page-break-inside:avoid}
 }
 .copybox{width:100%;height:120px;font-family:ui-monospace,monospace;font-size:.75rem;direction:ltr}
-@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+/* Motion: one opening moment (the three khaki columns rise, then the wordmark and the page settle in),
+   plus quiet feedback when you act. Everything is off for people who ask for reduced motion. */
+@media (prefers-reduced-motion:no-preference){
+  .sheet{animation:sheetUp .42s cubic-bezier(.2,.8,.2,1)}
+  .sheet-bg{animation:fadeIn .25s ease-out}
+  @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .logo .mark polygon{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s cubic-bezier(.2,.9,.25,1) both}
+  .logo .mark polygon:nth-child(2){animation-delay:.05s}
+  .logo .mark polygon:nth-child(3){animation-delay:.18s}
+  .logo .mark polygon:nth-child(1){animation-delay:.31s}
+  .logo .word{animation:wordIn .8s ease-out .45s both}
+  @keyframes rise{from{transform:scaleY(0);opacity:0}60%{opacity:1}to{transform:scaleY(1);opacity:1}}
+  @keyframes wordIn{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+
+  body.intro .brand .app,body.intro .sub,body.intro .summary .tile{animation:settle .7s cubic-bezier(.2,.8,.2,1) both}
+  body.intro .brand .app{animation-delay:.7s} body.intro .sub{animation-delay:.8s}
+  body.intro .summary .tile:nth-child(1){animation-delay:.85s} body.intro .summary .tile:nth-child(2){animation-delay:.92s}
+  body.intro .summary .tile:nth-child(3){animation-delay:.99s} body.intro .summary .tile:nth-child(4){animation-delay:1.06s}
+  .enter{animation:settle .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0s) + var(--i,0) * 70ms)}
+  @keyframes settle{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  body.intro .fab{animation:settle .6s cubic-bezier(.2,.8,.2,1) 1.2s both}
+
+  .btn,.chip,.pill,.fab,.ev,.rrow,.att{transition:transform .12s ease,background-color .25s ease,color .25s ease,border-color .25s ease}
+  .btn:active,.chip:active,.pill:active,.fab:active,.att:active{transform:scale(.96)}
+  .ev:active,.rrow:active{transform:scale(.99)}
+  .ev:hover{border-color:var(--khaki-dk)}
+  .bar > i{transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  .toast{animation:toastIn .35s cubic-bezier(.2,.8,.2,1)}
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+}
 </style>
 </head>
 <body>
@@ -212,6 +250,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div class="wrap" dir="rtl" id="loginView" hidden>
   <div class="login">
     <form id="loginForm" autocomplete="on">
+      <svg class="logo" viewBox="100 690 1800 620" role="img" aria-label="Event Era"><g class="word" fill="currentColor"><path d="M614.98,1091.23l.9-103.15-.9-103.15c0-1.81.9-2.41,2.41-2.41h142.66c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-98.93l-.6,48.56h90.78c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-90.78l.6,60.32h101.34c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-145.08c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M766.56,938.31h43.73c1.21,0,2.41.9,2.71,2.11l33.18,114.01,37.1-114.01c.3-1.21,1.51-2.11,2.72-2.11h37.4c1.81,0,2.72,1.21,2.11,2.71l-53.99,150.81c-.3,1.21-1.51,1.81-2.72,1.81h-48.56c-1.21,0-2.41-.6-2.71-1.81l-53.08-150.81c-.6-1.51.3-2.71,2.11-2.71Z"/><path d="M920.41,1016.43c0-49.47,29.56-82.04,79.02-82.04s79.32,34.08,80.23,88.37c0,1.51-.91,2.41-2.41,2.41h-111.29c1.81,29.26,13.27,42.23,34.99,42.23,15.38,0,26.24-6.94,30.16-24.13.6-1.51,1.51-2.11,2.72-2.11h38.91c1.51,0,2.41.6,2.11,1.81-3.32,28.65-30.46,54.59-74.5,54.59-51.88,0-79.93-34.08-79.93-81.13ZM967.16,996.53h63.64c-1.81-16.59-11.16-32.27-31.07-32.27-18.09,0-28.95,10.86-32.57,32.27Z"/><path d="M1094.09,1091.23l.6-72.09v-78.42c0-1.51.91-2.41,2.41-2.41h38.91c1.51,0,2.41.6,2.41,2.41l-.91,17.19c10.56-13.57,28.35-23.22,50.07-23.22,32.88,0,54.29,22.32,54.29,60.32v32.57l.6,63.64c0,1.81-.9,2.41-2.41,2.41h-41.02c-1.51,0-2.41-.6-2.41-2.41l.6-57.52v-31.97c0-16.89-9.95-27.75-23.53-27.75-16.28,0-33.78,15.08-33.78,48.26v11.46l.6,57.52c0,1.81-.9,2.41-2.41,2.41h-41.62c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M1272.69,938.31l-.3-36.49c0-1.81.91-2.41,2.41-2.41h40.42c1.51,0,2.41.6,2.41,2.41l-.3,36.49h34.99c1.33,0,2.41,1.08,2.41,2.41v27.15c0,1.33-1.08,2.41-2.41,2.41h-34.98l.3,76.61c0,13.27,6.64,17.49,16.59,17.49,7.24,0,12.97-1.21,17.49-2.41,1.81-.6,2.71.3,2.71,1.81v24.73c0,1.21-.6,2.41-1.81,2.71-9.05,3.02-19,5.43-28.95,5.43-26.24,0-51.28-13.27-51.28-48.56l.3-77.82v-31.97Z"/><path d="M1448.12,1091.23l.9-103.15-.9-103.15c0-1.81.9-2.41,2.41-2.41h142.66c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.91,2.41-2.41,2.41h-98.93l-.6,48.56h90.78c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.91,2.41-2.41,2.41h-90.78l.6,60.32h101.34c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-145.08c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M1612.38,1091.23l.9-75.4-.9-75.1c0-1.81.9-2.41,2.41-2.41h40.12c1.51,0,2.41.6,2.41,2.41l-1.21,23.83c12.06-18.4,32.88-27.45,55.5-27.45,2.41,0,5.13.3,7.54.9,1.51,0,2.11,1.21,2.11,2.41v28.65c0,1.51-.91,2.41-2.41,2.41-1.81-.3-4.22-.3-6.03-.3-31.97,0-55.5,17.79-55.5,53.39v66.66c0,1.51-.9,2.41-2.41,2.41h-40.12c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M1726.18,1016.43c0-44.94,25.94-81.13,68.16-81.13,19.3,0,34.39,6.94,44.94,19.61l-.91-14.18c0-1.81.91-2.41,2.41-2.41h40.72c1.51,0,2.41.6,2.41,2.41l-.6,75.4.6,75.1c0,1.81-.91,2.41-2.41,2.41h-40.41c-1.51,0-2.41-.6-2.41-2.41l.6-15.68c-10.86,13.27-26.24,21.11-45.85,21.11-44.04,0-67.26-34.99-67.26-80.23ZM1840.19,1017.03c.3-33.18-11.46-51.27-33.18-51.58-22.92-.6-34.68,16.59-34.68,48.56,0,34.99,12.06,52.78,33.78,52.48,22.02,0,33.78-16.59,34.08-49.47Z"/></g><defs><linearGradient id="eeg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9A583"/><stop offset="1" stop-color="#6C6252"/></linearGradient></defs><g class="mark" fill="url(#eeg1)"><polygon points="428.86 1288.97 522.25 1197.58 522.25 787.63 428.86 879.2 428.86 1288.97"/><polygon points="209.46 1290.35 116.07 1197.58 116.07 787.63 209.46 879.2 209.46 1290.35"/><polygon points="367.21 757.2 319.67 709.65 271.11 759.54 271.11 1290.35 367.21 1290.35 367.21 757.2"/></g></svg>
       <h1>دفتر تسديدات الإيفنتات</h1>
       <p class="sub">ادخل بالإيميل والباسورد بتوعك.</p>
       <div class="field"><label for="l-email">الإيميل</label><input id="l-email" type="email" autocomplete="username" required dir="ltr"></div>
@@ -228,7 +267,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div class="wrap" dir="rtl" id="homeView">
   <div class="topbar">
     <div>
-      <h1>دفتر تسديدات الإيفنتات</h1>
+      <div class="brand"><svg class="logo" viewBox="100 690 1800 620" role="img" aria-label="Event Era"><g class="word" fill="currentColor"><path d="M614.98,1091.23l.9-103.15-.9-103.15c0-1.81.9-2.41,2.41-2.41h142.66c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-98.93l-.6,48.56h90.78c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-90.78l.6,60.32h101.34c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-145.08c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M766.56,938.31h43.73c1.21,0,2.41.9,2.71,2.11l33.18,114.01,37.1-114.01c.3-1.21,1.51-2.11,2.72-2.11h37.4c1.81,0,2.72,1.21,2.11,2.71l-53.99,150.81c-.3,1.21-1.51,1.81-2.72,1.81h-48.56c-1.21,0-2.41-.6-2.71-1.81l-53.08-150.81c-.6-1.51.3-2.71,2.11-2.71Z"/><path d="M920.41,1016.43c0-49.47,29.56-82.04,79.02-82.04s79.32,34.08,80.23,88.37c0,1.51-.91,2.41-2.41,2.41h-111.29c1.81,29.26,13.27,42.23,34.99,42.23,15.38,0,26.24-6.94,30.16-24.13.6-1.51,1.51-2.11,2.72-2.11h38.91c1.51,0,2.41.6,2.11,1.81-3.32,28.65-30.46,54.59-74.5,54.59-51.88,0-79.93-34.08-79.93-81.13ZM967.16,996.53h63.64c-1.81-16.59-11.16-32.27-31.07-32.27-18.09,0-28.95,10.86-32.57,32.27Z"/><path d="M1094.09,1091.23l.6-72.09v-78.42c0-1.51.91-2.41,2.41-2.41h38.91c1.51,0,2.41.6,2.41,2.41l-.91,17.19c10.56-13.57,28.35-23.22,50.07-23.22,32.88,0,54.29,22.32,54.29,60.32v32.57l.6,63.64c0,1.81-.9,2.41-2.41,2.41h-41.02c-1.51,0-2.41-.6-2.41-2.41l.6-57.52v-31.97c0-16.89-9.95-27.75-23.53-27.75-16.28,0-33.78,15.08-33.78,48.26v11.46l.6,57.52c0,1.81-.9,2.41-2.41,2.41h-41.62c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M1272.69,938.31l-.3-36.49c0-1.81.91-2.41,2.41-2.41h40.42c1.51,0,2.41.6,2.41,2.41l-.3,36.49h34.99c1.33,0,2.41,1.08,2.41,2.41v27.15c0,1.33-1.08,2.41-2.41,2.41h-34.98l.3,76.61c0,13.27,6.64,17.49,16.59,17.49,7.24,0,12.97-1.21,17.49-2.41,1.81-.6,2.71.3,2.71,1.81v24.73c0,1.21-.6,2.41-1.81,2.71-9.05,3.02-19,5.43-28.95,5.43-26.24,0-51.28-13.27-51.28-48.56l.3-77.82v-31.97Z"/><path d="M1448.12,1091.23l.9-103.15-.9-103.15c0-1.81.9-2.41,2.41-2.41h142.66c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.91,2.41-2.41,2.41h-98.93l-.6,48.56h90.78c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.91,2.41-2.41,2.41h-90.78l.6,60.32h101.34c1.51,0,2.41.9,2.41,2.41v29.26c0,1.51-.9,2.41-2.41,2.41h-145.08c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M1612.38,1091.23l.9-75.4-.9-75.1c0-1.81.9-2.41,2.41-2.41h40.12c1.51,0,2.41.6,2.41,2.41l-1.21,23.83c12.06-18.4,32.88-27.45,55.5-27.45,2.41,0,5.13.3,7.54.9,1.51,0,2.11,1.21,2.11,2.41v28.65c0,1.51-.91,2.41-2.41,2.41-1.81-.3-4.22-.3-6.03-.3-31.97,0-55.5,17.79-55.5,53.39v66.66c0,1.51-.9,2.41-2.41,2.41h-40.12c-1.51,0-2.41-.6-2.41-2.41Z"/><path d="M1726.18,1016.43c0-44.94,25.94-81.13,68.16-81.13,19.3,0,34.39,6.94,44.94,19.61l-.91-14.18c0-1.81.91-2.41,2.41-2.41h40.72c1.51,0,2.41.6,2.41,2.41l-.6,75.4.6,75.1c0,1.81-.91,2.41-2.41,2.41h-40.41c-1.51,0-2.41-.6-2.41-2.41l.6-15.68c-10.86,13.27-26.24,21.11-45.85,21.11-44.04,0-67.26-34.99-67.26-80.23ZM1840.19,1017.03c.3-33.18-11.46-51.27-33.18-51.58-22.92-.6-34.68,16.59-34.68,48.56,0,34.99,12.06,52.78,33.78,52.48,22.02,0,33.78-16.59,34.08-49.47Z"/></g><defs><linearGradient id="eeg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9A583"/><stop offset="1" stop-color="#6C6252"/></linearGradient></defs><g class="mark" fill="url(#eeg2)"><polygon points="428.86 1288.97 522.25 1197.58 522.25 787.63 428.86 879.2 428.86 1288.97"/><polygon points="209.46 1290.35 116.07 1197.58 116.07 787.63 209.46 879.2 209.46 1290.35"/><polygon points="367.21 757.2 319.67 709.65 271.11 759.54 271.11 1290.35 367.21 1290.35 367.21 757.2"/></g></svg><h1 class="app">دفتر تسديدات الإيفنتات</h1></div>
       <p class="sub" id="hello">اعمل إيفنت، وادخل جوّاه سجّل كل تسديد.</p>
     </div>
     <div class="top-side"><span class="status" id="status">جاري التحميل…</span>
@@ -1013,7 +1052,9 @@ $("signOutBtn").onclick=()=>firebase.auth().signOut();
 $("noAccessOut").onclick=()=>firebase.auth().signOut();
 
 /* ---------- routing: #ev-<id> opens an event ---------- */
+const seenEv=new Set(), seenPay=new Set();
 function route(){
+  seenPay.clear();
   const h=location.hash.slice(1); current=h.startsWith("ev-")?h.slice(3):null; teamMode=h==="team"; custodyMode=h==="custody";
   filter="all"; $("afterCopy").hidden=true; render(); window.scrollTo(0,0);
 }
@@ -1062,9 +1103,10 @@ function renderHome(){
     box.append(e);return;
   }
   const sorted=[...events].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
-  sorted.forEach(ev=>{
+  sorted.forEach((ev,idx)=>{
     const mine=pays.filter(p=>p.eventId===ev.id); const pn=mine.filter(p=>!p.inExcel);
     const card=el("button","ev"); card.type="button"; card.onclick=()=>openEvent(ev.id);
+    if(!seenEv.has(ev.id)){seenEv.add(ev.id);card.classList.add("enter");card.style.setProperty("--i",Math.min(idx,8));if(document.body.classList.contains("intro"))card.style.setProperty("--d","1.05s")}
     const top=el("div","top"); top.append(el("span","name",ev.name),el("span","total num",tr("مصاريف ")+money_(sum(mine))));
     const info=el("div","info");
     info.append(el("span",null,[fmtDate(ev.date,true),ev.client,fmt(mine.length)+tr(" تسديد")].filter(Boolean).join(" · ")));
@@ -1110,8 +1152,9 @@ function renderEvent(ev){
       el("span",null,all.length?tr("اختار «الكل» عشان تشوف الباقي."):tr("دوس «+ تسديد جديد» تحت وسجّل أول مبلغ دفعته.")));
     list.append(e);return;
   }
-  vis.forEach(r=>{
+  vis.forEach((r,idx)=>{
     const row=el("div","row"), main=el("div","main");
+    if(!seenPay.has(r.id)){seenPay.add(r.id);row.classList.add("enter");row.style.setProperty("--i",Math.min(idx,8))}
     main.append(el("div","item",r.item||"—"));
     const meta=el("div","meta"); meta.append(el("span",null,fmtDate(r.date)),el("span","method",tr(r.method||"")));
     if(r.payee)meta.append(el("span",null,"← "+r.payee));
@@ -1592,6 +1635,7 @@ $("csvBtn").onclick=async()=>{
   catch(e){toast(tr("التنزيل مش شغال هنا، استخدم النسخ"))}
 };
 
+document.body.classList.add("intro");setTimeout(()=>document.body.classList.remove("intro"),2400);
 init();
 })();
 </script>
