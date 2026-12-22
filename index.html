@@ -27,6 +27,19 @@
 .login .logo{height:48px;margin-bottom:6px}
 .wrap > .topbar:first-child{padding-bottom:14px;border-bottom:1px solid var(--line)}
 .tile .val, .ev .total, .row .amt, .nums3 .v{letter-spacing:-.01em}
+/* net profit: green at 15% or more of the agreed amount, red below */
+:root{--profit-ok:#3CC47C;--profit-ok-bg:#0F2E1E;--profit-low:#F9183E;--profit-low-bg:#3A0A14}
+.profit{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:12px;padding:12px 14px;border:1px solid}
+.profit.ok{background:var(--profit-ok-bg);border-color:var(--profit-ok)}
+.profit.low{background:var(--profit-low-bg);border-color:var(--profit-low)}
+.profit .lbl{font-size:.8rem;color:var(--muted)}
+.profit .amt{font-family:var(--f-display);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.profit .pct{font-family:var(--f-display);font-weight:700;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.profit.ok .pct,.profit.ok .amt{color:var(--profit-ok)}
+.profit.low .pct,.profit.low .amt{color:var(--profit-low)}
+.ev .client-line .pf{font-weight:700}
+.ev .client-line .pf.ok{color:var(--profit-ok)!important}
+.ev .client-line .pf.low{color:var(--profit-low)!important}
 /* all amounts in plain white */
 .tile .val,.tile.pending .val,.ev .total,.row .amt,.nums3 .v,.nums3 .v.got,.nums3 .v.left,.nums3 .v.over,
 .rrow .a,.rrow .a.out,.rrow .a.ret,.ev .client-line b,.ev .client-line b.ok{color:var(--seasalt)!important}
@@ -302,6 +315,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
     </div>
     <div class="bar" id="aBar"><i id="aBarFill" style="width:0"></i></div>
     <p class="hint" id="aHint" hidden></p>
+    <div class="profit" id="aProfit" hidden></div>
     <div class="rlist" id="rlist"></div>
   </section>
   <h2 class="sec-h">المصاريف اللي اتدفعت</h2>
@@ -802,7 +816,11 @@ window.EVX_EN={
 "مفيش عهدة لسه": "No custody yet",
 "مفيش مصاريف متسجّلة من تاريخ أول عهدة": "No expenses recorded since the first custody",
 "من": "From",
-"📄 تقرير PDF": "📄 PDF report"
+"📄 تقرير PDF": "📄 PDF report",
+"صافي الربح": "Net profit",
+"المتفق عليه − المصاريف": "Agreed − expenses",
+"فوق ١٥٪": "15% or more",
+"أقل من ١٥٪": "Below 15%"
 };
 </script>
 <script>
@@ -1119,6 +1137,8 @@ function renderHome(){
       if(ag>0)cl.append(rest>0?el("b",null,tr("باقي ")+money_(rest)):el("b","ok",tr("✓ خالص")));
       card.append(cl);
     }
+    if(money&&ag>0){const pr=ag-sum(mine), pct=pr/ag*100, q=el("div","client-line");
+      q.append(el("span",null,tr("صافي الربح")+" "),el("b","pf "+(pct>=15?"ok":"low"),(pr<0?"− ":"")+money_(Math.abs(pr))+" ("+fmt(Math.round(pct*10)/10)+"%)"));card.append(q)}
     if(money&&!finOf(ev).quoteId){const q=el("div","client-line");q.append(el("b",null,tr("⚠️ ناقص عرض السعر")));card.append(q)}
     box.append(card);
   });
@@ -1173,6 +1193,12 @@ function renderEvent(ev){
 function renderAcct(ev){
   const mine=rcpts.filter(r=>r.eventId===ev.id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
   const agreed=agreedOf(ev), got=sum(mine), rest=agreed-got;
+  // net profit = agreed amount − expenses paid in this event
+  const P=$("aProfit"), spent=sum(pays.filter(p=>p.eventId===ev.id)); P.hidden=!agreed; P.replaceChildren();
+  if(agreed){const pr=agreed-spent, pct=pr/agreed*100, ok=pct>=15; P.className="profit "+(ok?"ok":"low");
+    const a=el("div");a.append(el("div","lbl",tr("صافي الربح")),el("div","amt num",(pr<0?"− ":"")+money_(Math.abs(pr))),el("div","lbl",tr("المتفق عليه − المصاريف")));
+    const b=el("div");b.style.textAlign="end";b.append(el("div","pct num",fmt(Math.round(pct*10)/10)+"%"),el("div","lbl",ok?tr("فوق ١٥٪"):tr("أقل من ١٥٪")));
+    P.append(a,b)}
   $("aAgreed").textContent=agreed?money_(agreed):"—";
   $("aGot").textContent=money_(got);
   const L=$("aLeft"); L.className="v num "+(rest<0?"over":"left");
