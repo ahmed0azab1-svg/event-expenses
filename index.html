@@ -330,7 +330,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
   </div>
   <div class="actions">
     <button class="btn" id="copyBtn">نسخ الجدول للإكسل</button>
-    <button class="btn" id="csvBtn">تنزيل CSV</button>
+    <button class="btn" id="csvBtn">تنزيل Excel</button>
     <button class="btn" id="markAllBtn">✓ علّم الإيفنت كله اتدخل</button>
   </div>
   <div id="afterCopy" hidden class="confirm"></div>
@@ -696,6 +696,11 @@ window.EVX_EN={
 "تمسح التسديد ده؟ مش هينفع ترجّعه.": "Delete this payment? This can't be undone.",
 "تمسح الدفعة دي؟ مش هينفع ترجّعها.": "Delete this receipt? This can't be undone.",
 "تنزيل CSV": "Download CSV",
+"تنزيل Excel": "Download Excel",
+"بيجهّز ملف الإكسل…": "Preparing the Excel file…",
+"اتنزل ملف الإكسل بنفس أعمدة شيت Event Expenses": "Excel file downloaded with the same columns as the Event Expenses sheet",
+"اتنسخ بنفس أعمدة الإكسل. اقف على أول خانة فاضية في عمود Record Number والزق.": "Copied in the Excel layout. Click the first empty cell under Record Number and paste.",
+"مقدرتش أجهّز ملف الإكسل، جرّب تاني": "Couldn't prepare the Excel file, try again",
 "جاري التحميل…": "Loading…",
 "حالة الإكسل": "Excel status",
 "حساب العميل": "Client account",
@@ -881,6 +886,10 @@ function setLang(l){try{localStorage.setItem("evx-lang",l)}catch(e){} location.r
 ["langBtn","langBtn2"].forEach(id=>{const b=document.getElementById(id);if(!b)return;b.textContent=LANG==="en"?"عربي":"English";b.onclick=()=>setLang(LANG==="en"?"ar":"en")});
 const LOC=LANG==="en"?"en-US":"ar-EG";
 const METHODS=["كاش","إنستاباي","فودافون كاش","تحويل بنكي","فيزا","شيك"];
+/* same lists/columns as the owner's Excel workbook (sheet "Event Expenses" + "Lists") */
+const XL_CATS=["Venue", "Stage", "Sound", "Lighting", "LED Screens", "Truss", "Printing", "Branding", "Staff", "Security", "Transportation", "Accommodation", "Catering", "Entertainment / Artists", "Photography / Video", "Equipment Rental", "Equipment", "Gifts", "Production / Fabrication — التصنيع", "Carpentry & Woodwork — نجارة وتصنيع خشب", "Metal Fabrication — حدادة وتصنيع معدني", "Booth / Stand Production — تصنيع بوثات وستاندات", "Décor & Set Design — ديكور وتنفيذ", "Event Setup & Installation — تركيب وتجهيز", "Event Organization / Operations — تنظيم وتشغيل الإيفنت", "Event Management Fees — مصاريف/أتعاب الإدارة", "Furniture Rental — إيجار ترابيزات، كراسي، كنبات إلخ", "Tent / Marquee Rental — إيجار خيام", "Barriers & Fencing Rental — إيجار حواجز وأسوار", "Generators & Power Rental — مولدات وكهرباء", "AC / Cooling Rental — تكييفات ومراوح", "Screens & AV Equipment Rental — إيجار شاشات ومعدات AV", "Communication Equipment — Walkie Talkies وأجهزة الاتصال", "Rigging Equipment — معدات التعليق والـ Rigging", "Registration / Check-in Equipment — أجهزة التسجيل والـ QR Scanner", "Tables & Chairs Rental", "Backdrops & Structures", "Flooring / Carpeting", "Electrical Works", "Internet / Wi-Fi", "Cleaning", "Waste Management", "Medical / First Aid", "Hostesses / Ushers", "Promoters", "Production Crew", "Technical Crew", "Loading / Unloading", "Storage / Warehouse", "Logistics", "Delivery / Shipping", "Consumables & Supplies", "Miscellaneous / Emergency Expenses", "other"];
+const XL_METHOD={"كاش":"Cash","إنستاباي":"InstaPay","فودافون كاش":"Vodafone Cash","تحويل بنكي":"Bank Transfer"};
+const XL_HEAD=["Record Number","Date","Event Name","Client Name","Expense Category","Description","Supplier","Payment Method","Amount Before VAT","Apply VAT?","VAT Amount","Total Amount","Amount Paid","Remaining Amount","Payment Status","Tax Invoice Available","Supplier Invoice Number","Notes","Event ID"];
 const $=id=>document.getElementById(id);
 let events=[], pays=[], rcpts=[], fin={}, custody=[];  // events, outgoing payments, client receipts, finance per event (agreed + quote)
 let current=null, teamMode=false, custodyMode=false, custodyWho=null;     // open event id / team page
@@ -1652,7 +1661,7 @@ function openPay(r){
   $("f-amount").value=r?r.amount:""; $("f-date").value=r?r.date:today();
   $("f-item").value=r?r.item:""; $("f-payee").value=r?(r.payee||""):""; $("f-notes").value=r?(r.notes||""):"";
   $("f-excel").checked=r?!!r.inExcel:false;
-  {const cats=[...(xlMeta.categories||[])], cur=r&&r.category||""; if(cur&&!cats.includes(cur))cats.unshift(cur);
+  {const cats=[...((xlMeta.categories&&xlMeta.categories.length)?xlMeta.categories:XL_CATS)], cur=r&&r.category||""; if(cur&&!cats.includes(cur))cats.unshift(cur);
    const sel=$("f-cat"); sel.replaceChildren(el("option",null,tr("— اختار —")),...cats.map(c=>el("option",null,c))); sel.options[0].value=""; sel.value=cur;
    $("f-paid").value=r&&r.paid!=null?r.paid:""; $("f-inv").value=r?(r.invNo||""):""; $("f-vat").checked=!!(r&&r.vat); $("f-taxinv").checked=!!(r&&r.taxInv)} method=r?(r.method||METHODS[0]):METHODS[0];
   $("pDel").hidden=!r||!can("deletePay"); $("pDelConfirm").hidden=true; drawMethods(); pPhoto.reset(r&&r.attachId);
@@ -1705,22 +1714,89 @@ $("markAllBtn").onclick=()=>{
     box.hidden=true;toast(bad?tr("فيه ")+fmt(bad)+tr(" محصلش حفظ، جرّب تاني"):(toYes?tr("الإيفنت كله اتعلّم ✓"):tr("اتشالت العلامة")))};
   n.onclick=()=>box.hidden=true; a.append(y,n); box.append(a); box.hidden=false;
 };
+/* one payment -> one row of the "Event Expenses" sheet */
+function xlData(p){
+  const ev=events.find(e=>e.id===p.eventId)||{}, amt=+p.amount||0, vatAmt=p.vat?Math.round(amt*14)/100:0, total=Math.round((amt+vatAmt)*100)/100;
+  const paid=p.paid==null?total:(+p.paid||0), rem=Math.round((total-paid)*100)/100;
+  return {date:p.date||"",ev:(ev.name||"").trim(),client:(ev.client||"").trim(),evId:p.eventId,cat:p.category||"",item:p.item||"",payee:p.payee||"",
+    method:XL_METHOD[p.method]||"Other",amt,vat:p.vat?"Yes":"No",vatAmt,total,paid,rem,
+    status:paid<=0?"Unpaid":paid>=total?"Fully Paid":"Partially Paid",taxInv:p.taxInv?"Yes":"",inv:p.invNo||"",notes:p.notes||""};
+}
+const xlOrder=list=>[...list].sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.createdAt||0)-(b.createdAt||0));
+/* the exact formulas of the EventExp table, so a pasted row behaves like a typed one */
+const XL_F={
+  A:'=IF([@Date]="","",ROW()-1)',
+  K:'=IF([@[Amount Before VAT]]="","",IF([@[Apply VAT?]]="Yes",ROUND([@[Amount Before VAT]]*Lists!$B$2,2),0))',
+  L:'=IF([@[Amount Before VAT]]="","",[@[Amount Before VAT]]+N([@[VAT Amount]]))',
+  N:'=IF([@[Total Amount]]="","",[@[Total Amount]]-N([@[Amount Paid]]))',
+  O:'=IF([@[Total Amount]]="","",IF(N([@[Amount Paid]])<=0,"Unpaid",IF(N([@[Amount Paid]])>=[@[Total Amount]],"Fully Paid","Partially Paid")))',
+  S:'=IF([@[Event Name]]="","",IFERROR(INDEX(ProfitEvents[Event ID],MATCH(TRIM([@[Client Name]])&"|"&TRIM([@[Event Name]]),ProfitEvents[Match Key],0)),"NO MATCH"))'
+};
 $("copyBtn").onclick=()=>{
-  const vis=visiblePays(), clean=v=>String(v).replace(/[\t\n\r]+/g," ");
-  const tsv=[HEAD,...vis.map(cells)].map(r=>r.map(clean).join("\t")).join("\n"), ids=vis.map(r=>r.id);
+  const vis=xlOrder(visiblePays()), clean=v=>String(v).replace(/[\t\n\r]+/g," ");
+  const tsv=vis.map(p=>{const d=xlData(p);return [XL_F.A,d.date,d.ev,d.client,d.cat,d.item,d.payee,d.method,d.amt,d.vat,XL_F.K,XL_F.L,d.paid,XL_F.N,XL_F.O,d.taxInv,d.inv,d.notes,XL_F.S].map(clean).join("\t")}).join("\n"), ids=vis.map(r=>r.id);
   const fallback=()=>{const ta=el("textarea","copybox");ta.value=tsv;ta.readOnly=true;
     const w=el("div");w.append(el("span",null,tr("النسخ التلقائي مش شغال هنا. علّم النص ده كله وانسخه:")),ta);
     showMarkPrompt(ids,w);setTimeout(()=>{ta.focus();ta.select()},50)};
-  try{navigator.clipboard.writeText(tsv).then(()=>{toast(tr("اتنسخ، الزقه في الإكسل"));showMarkPrompt(ids)},fallback)}catch(e){fallback()}
+  try{navigator.clipboard.writeText(tsv).then(()=>{toast(tr("اتنسخ بنفس أعمدة الإكسل. اقف على أول خانة فاضية في عمود Record Number والزق."));showMarkPrompt(ids)},fallback)}catch(e){fallback()}
 };
+let xlLib=null;
+const loadXL=()=>xlLib||(xlLib=new Promise((ok,no)=>{if(window.ExcelJS)return ok(window.ExcelJS);
+  const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+  sc.onload=()=>ok(window.ExcelJS);sc.onerror=()=>{xlLib=null;no(new Error("load"))};document.head.append(sc)}));
+/* a workbook laid out like the owner's: rows can be copied straight into "Event Expenses".
+   Plain A1 refs move with the paste; INDIRECT() makes ProfitEvents / Lists resolve inside whichever workbook the row lands in. */
+async function xlWorkbook(list){
+  const X=await loadXL(), wb=new X.Workbook(); wb.calcProperties.fullCalcOnLoad=true; wb.creator="Event Era Expenses";
+  const ws=wb.addWorksheet("Event Expenses",{views:[{state:"frozen",ySplit:1}]});
+  const W=[10,12,24,20,30,32,22,15,16,11,13,14,14,16,15,12,16,26,11];
+  ws.columns=XL_HEAD.map((h,i)=>({header:h,key:"c"+i,width:W[i]}));
+  const hd=ws.getRow(1); hd.height=30;
+  hd.eachCell(c=>{c.font={bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF6B3A1A"}};c.alignment={vertical:"middle",horizontal:"center",wrapText:true}});
+  const evIds=[...new Set(list.map(p=>p.eventId))], code=id=>"EV-"+String(evIds.indexOf(id)+1).padStart(3,"0");
+  const evTotals={};
+  list.forEach((p,i)=>{
+    const n=i+2, d=xlData(p), [y,m,dd]=(d.date||today()).split("-").map(Number);
+    evTotals[p.eventId]=(evTotals[p.eventId]||0)+d.total;
+    const r=ws.getRow(n);
+    r.values=[{formula:`IF(B${n}="","",ROW()-1)`,result:n-1},new Date(Date.UTC(y,m-1,dd)),d.ev,d.client,d.cat,d.item,d.payee,d.method,d.amt,d.vat,
+      {formula:`IF(I${n}="","",IF(J${n}="Yes",ROUND(I${n}*N(INDIRECT("Lists!$B$2")),2),0))`,result:d.vatAmt},
+      {formula:`IF(I${n}="","",I${n}+N(K${n}))`,result:d.total},d.paid,
+      {formula:`IF(L${n}="","",L${n}-N(M${n}))`,result:d.rem},
+      {formula:`IF(L${n}="","",IF(N(M${n})<=0,"Unpaid",IF(N(M${n})>=L${n},"Fully Paid","Partially Paid")))`,result:d.status},
+      d.taxInv,d.inv,d.notes,
+      {formula:`IF(C${n}="","",IFERROR(INDEX(INDIRECT("ProfitEvents[Event ID]"),MATCH(TRIM(D${n})&"|"&TRIM(C${n}),INDIRECT("ProfitEvents[Match Key]"),0)),"NO MATCH"))`,result:code(p.eventId)}];
+    r.getCell(2).numFmt="m/d/yyyy"; [9,11,12,13,14].forEach(c=>r.getCell(c).numFmt="#,##0.00");
+    r.getCell(5).dataValidation={type:"list",allowBlank:true,formulae:["Lists!$C$2:$C$"+(XL_CATS.length+1)]};
+    r.getCell(8).dataValidation={type:"list",allowBlank:true,formulae:["Lists!$E$2:$E$6"]};
+    r.getCell(10).dataValidation={type:"list",allowBlank:true,formulae:['"Yes,No"']};
+  });
+  ws.autoFilter={from:"A1",to:"S1"};
+  const pt=wb.addWorksheet("Profit Tracking");
+  pt.columns=[{width:11},{width:22},{width:28},{width:20},{width:16},{width:16},{width:36}];
+  pt.addTable({name:"ProfitEvents",ref:"A1",headerRow:true,totalsRow:false,style:{theme:"TableStyleMedium2",showRowStripes:true},
+    columns:["Event ID","Client Name","Event / Project Name","Selling Price (Excl. VAT)","Total Expenses","Net Profit","Match Key"].map(name=>({name})),
+    rows:evIds.map((id,i)=>{const ev=events.find(e=>e.id===id)||{}, n=i+2, sell=agreedOf(ev), cl=(ev.client||"").trim(), nm=(ev.name||"").trim(), tot=Math.round((evTotals[id]||0)*100)/100;
+      return [code(id),cl,nm,sell,{formula:`SUMIFS('Event Expenses'!L:L,'Event Expenses'!S:S,A${n})`,result:tot},{formula:`D${n}-E${n}`,result:Math.round((sell-tot)*100)/100},cl+"|"+nm]})});
+  for(let n=2;n<=evIds.length+1;n++)[4,5,6].forEach(c=>pt.getRow(n).getCell(c).numFmt="#,##0.00");
+  const ls=wb.addWorksheet("Lists");
+  ls.columns=[{width:4},{width:10},{width:48},{width:4},{width:16}];
+  ls.getCell("B1").value="VAT"; ls.getCell("B2").value=0.14; ls.getCell("B2").numFmt="0%";
+  ls.getCell("C1").value="Event Expense Categories"; XL_CATS.forEach((c,i)=>ls.getCell("C"+(i+2)).value=c);
+  ls.getCell("E1").value="Payment Methods"; ["Cash","Vodafone Cash","InstaPay","Bank Transfer","Other"].forEach((c,i)=>ls.getCell("E"+(i+2)).value=c);
+  ls.getRow(1).font={bold:true};
+  return wb;
+}
 $("csvBtn").onclick=async()=>{
-  const vis=visiblePays(), q=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const csv="﻿"+[HEAD,...vis.map(cells)].map(r=>r.map(q).join(",")).join("\r\n");
+  const vis=xlOrder(visiblePays()), b=$("csvBtn"); if(!vis.length)return;
   const safe=evName().replace(/[\\/:*?"<>|]+/g," ").trim()||"event";
-  try{const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download=safe+" - "+today()+".csv";document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),4000);showMarkPrompt(vis.map(r=>r.id))}
-  catch(e){toast(tr("التنزيل مش شغال هنا، استخدم النسخ"))}
+  b.disabled=true; toast(tr("بيجهّز ملف الإكسل…"));
+  try{const wb=await xlWorkbook(vis), buf=await wb.xlsx.writeBuffer();
+    const url=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    const a=document.createElement("a");a.href=url;a.download=safe+" - "+today()+".xlsx";document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);toast(tr("اتنزل ملف الإكسل بنفس أعمدة شيت Event Expenses"));showMarkPrompt(vis.map(r=>r.id))}
+  catch(e){toast(tr("مقدرتش أجهّز ملف الإكسل، جرّب تاني"))}
+  finally{b.disabled=false}
 };
 
 document.body.classList.add("intro");setTimeout(()=>document.body.classList.remove("intro"),2400);
