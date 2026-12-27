@@ -377,6 +377,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div class="wrap" dir="rtl" id="teamView" hidden>
   <button class="back" id="teamBack">→ كل الإيفنتات</button>
   <div><h1>الفريق</h1><p class="sub">أي حد تضيفه هنا يقدر يدخل ويشوف ويسجّل في كل الإيفنتات.</p></div>
+  <div class="acct" id="xlBox" hidden></div>
   <form class="acct" id="mForm" autocomplete="off">
     <h2 class="sec-h" style="margin:0">إضافة شخص</h2>
     <div class="field"><label for="m-name">الاسم</label><input id="m-name" required placeholder="مثلاً: محمد"></div>
@@ -428,7 +429,14 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
     </div>
     <div class="field"><label for="f-item">البند / اتدفع في إيه</label><input id="f-item" required placeholder="مثلاً: عربون الساوند سيستم"></div>
     <div class="field"><label>اتسدد إزاي</label><div class="chips" id="methods"></div></div>
-    <div class="field"><label for="f-payee">اتدفع لمين (اختياري)</label><input id="f-payee" placeholder="المورد أو الشخص"></div>
+    <div class="field"><label for="f-payee">اتدفع لمين / المورد (اختياري)</label><input id="f-payee" placeholder="المورد أو الشخص"></div>
+    <div class="field"><label for="f-cat">نوع المصروف في الإكسل (Category)</label><select id="f-cat"></select></div>
+    <div class="two">
+      <div class="field"><label for="f-paid">المدفوع فعلاً (لو دفعت جزء)</label><input id="f-paid" type="number" inputmode="decimal" step="0.01" min="0" placeholder="المبلغ كله"></div>
+      <div class="field"><label for="f-inv">رقم فاتورة المورد (اختياري)</label><input id="f-inv" dir="ltr"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="f-vat"> عليه ضريبة 14% (المبلغ مكتوب قبل الضريبة)</label>
+    <label class="check"><input type="checkbox" id="f-taxinv"> فيه فاتورة ضريبية</label>
     <div class="field"><label for="f-notes">ملاحظات (اختياري)</label><textarea id="f-notes" rows="2" placeholder="رقم الإيصال، رقم التحويل…"></textarea></div>
     <div class="field photo-field" id="pPhotoBox"><label>صورة التحويل / الإيصال (اختياري)</label></div>
     <label class="check"><input type="checkbox" id="f-excel"> اتدخل على الإكسل</label>
@@ -511,10 +519,37 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 /* English strings: key = the Arabic text in the page, value = its English version. */
 window.EVX_EN={
+"اتدفع لمين / المورد (اختياري)": "Paid to / supplier (optional)",
+"نوع المصروف في الإكسل (Category)": "Excel expense category",
+"المدفوع فعلاً (لو دفعت جزء)": "Actually paid (if partial)",
+"المبلغ كله": "Full amount",
+"رقم فاتورة المورد (اختياري)": "Supplier invoice number (optional)",
+"عليه ضريبة 14% (المبلغ مكتوب قبل الضريبة)": "VAT 14% applies (amount is before VAT)",
+"فيه فاتورة ضريبية": "Tax invoice available",
+"— اختار —": "— choose —",
+"اختار نوع المصروف عشان يتسجّل في الإكسل": "Choose the category so it goes into Excel",
+"اتربط الإكسل ✓": "Excel linked ✓",
+"الربط اتلغى": "Linking was cancelled",
+"الربط مكملش، جرّب تاني": "Linking didn't finish, try again",
+"الربط مع الإكسل": "Excel link",
+"متربط بـ ": "Linked to ",
+". أي تسديد جديد بيتكتب في شيت Event Expenses لوحده، وأي إيفنت جديد بيتضاف في Profit Tracking.": ". Every new payment is written to the Event Expenses sheet automatically, and every new event is added to Profit Tracking.",
+"آخر مزامنة: ": "Last sync: ",
+"آخر مشكلة: ": "Last problem: ",
+"اربط حساب Microsoft اللي عليه ملف الإكسل، وبعدها أي تسديد جديد هيتكتب في الإكسل لوحده.": "Link the Microsoft account that holds the Excel file; after that every new payment is written to Excel automatically.",
+"اربط تاني": "Link again",
+"اربط بحساب Microsoft": "Link Microsoft account",
+"مقدرتش أبدأ الربط، جرّب تاني": "Couldn't start linking, try again",
+"زامن دلوقتي": "Sync now",
+"بيزامن…": "Syncing…",
+" محصلش، جرّب تاني": " failed, try again",
+"اتزامن ✓": "Synced ✓",
+"محصلش، جرّب تاني": "Didn't work, try again",
 " (انت)": " (you)",
 " تسديد": " payments",
 " تسديد اللي لسه مادخلوش إنهم اتدخلوا الإكسل؟": " payments not yet in Excel as entered?",
@@ -851,6 +886,7 @@ let events=[], pays=[], rcpts=[], fin={}, custody=[];  // events, outgoing payme
 let current=null, teamMode=false, custodyMode=false, custodyWho=null;     // open event id / team page
 let filter="all", method=METHODS[0], rMethod=METHODS[1], editEv=null, editPay=null, editR=null;
 let db=null, local=false, needLogin=false, unsubs=[], dataUnsubs=[]; const LS="evx-v2";
+let xlMeta={};
 let me=null, T=null, team=null, myMember=null, members=[], noAccess=false, cfgRef=null, sec=null, renaming=null, justLoggedIn=false;
 const isAdmin=()=>!local&&me&&((team&&team.owner===me.uid)||(myMember&&myMember.active&&myMember.role==="admin"));
 // Per-person permissions. The owner always has all of them. Firestore rules enforce the same.
@@ -1025,6 +1061,7 @@ function subscribe(money){
     dataUnsubs.push(db.collection("finance").onSnapshot(opt,s=>{fin={};s.docs.forEach(d=>fin[d.id]=d.data());done(s);render()},fail));
   }
   dataUnsubs.push(db.collection("members").onSnapshot(s=>{members=map(s);render()},()=>{}));
+  dataUnsubs.push(db.collection("meta").doc("excel").onSnapshot(s=>{xlMeta=s.exists?s.data():{};render()},()=>{}));
   // custody: managers see everyone's, everyone else only their own entries
   const cq=can("giveCustody")?db.collection("custody"):db.collection("custody").where("memberId","==",me.uid);
   dataUnsubs.push(cq.onSnapshot(s=>{custody=map(s);render()},()=>{}));
@@ -1073,7 +1110,8 @@ $("noAccessOut").onclick=()=>firebase.auth().signOut();
 const seenEv=new Set(), seenPay=new Set();
 function route(){
   seenPay.clear();
-  const h=location.hash.slice(1); current=h.startsWith("ev-")?h.slice(3):null; teamMode=h==="team"; custodyMode=h==="custody";
+  const h=location.hash.slice(1); current=h.startsWith("ev-")?h.slice(3):null; teamMode=h==="team"||h.startsWith("team?");
+  if(h.startsWith("team?excel=")){const v=h.split("=")[1];setTimeout(()=>toast(v==="ok"?tr("اتربط الإكسل ✓"):v==="denied"?tr("الربط اتلغى"):tr("الربط مكملش، جرّب تاني")),300);history.replaceState(null,"","#team")} custodyMode=h==="custody";
   filter="all"; $("afterCopy").hidden=true; render(); window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
@@ -1348,7 +1386,26 @@ function secondaryAuth(){
   if(!sec){sec=firebase.initializeApp(cfgRef,"secondary");sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE).catch(()=>{})}
   return sec.auth();
 }
+function renderExcel(){
+  const box=$("xlBox"); box.hidden=!isOwnerMe(); if(box.hidden)return; box.replaceChildren();
+  const m=xlMeta||{}, ago=t=>t?new Date(t).toLocaleString(LANG==="en"?"en-GB":"ar-EG",{dateStyle:"short",timeStyle:"short"}):"—";
+  box.append(el("h2","sec-h",tr("الربط مع الإكسل")));
+  if(m.connected){
+    box.append(el("p","sub",tr("متربط بـ ")+(m.fileName||"")+(m.linkedAs?" ("+m.linkedAs+")":"")+tr(". أي تسديد جديد بيتكتب في شيت Event Expenses لوحده، وأي إيفنت جديد بيتضاف في Profit Tracking.")));
+    box.append(el("p","sub",tr("آخر مزامنة: ")+ago(m.lastSync)));
+    if(m.lastError)box.append(el("p","err",tr("آخر مشكلة: ")+m.lastError));
+  }else box.append(el("p","sub",tr("اربط حساب Microsoft اللي عليه ملف الإكسل، وبعدها أي تسديد جديد هيتكتب في الإكسل لوحده.")));
+  const a=el("div","actions"), fns=firebase.app().functions("europe-west1");
+  const link=el("button","btn "+(m.connected?"":"primary"),m.connected?tr("اربط تاني"):tr("اربط بحساب Microsoft"));
+  link.onclick=async()=>{link.disabled=true;try{const r=await fns.httpsCallable("excelStart")();location.href=r.data.url}catch(e){link.disabled=false;toast(tr("مقدرتش أبدأ الربط، جرّب تاني"))}};
+  a.append(link);
+  if(m.connected){const s=el("button","btn",tr("زامن دلوقتي"));
+    s.onclick=async()=>{s.disabled=true;toast(tr("بيزامن…"));try{const r=await fns.httpsCallable("excelResync",{timeout:540000})();toast(r.data.failed?tr("فيه ")+fmt(r.data.failed)+tr(" محصلش، جرّب تاني"):tr("اتزامن ✓"))}catch(e){toast(tr("محصلش، جرّب تاني"))}finally{s.disabled=false}};
+    a.append(s)}
+  box.append(a);
+}
 function renderTeam(){
+  renderExcel();
   const list=$("mlist"); list.replaceChildren();
   const owner=team&&team.owner;
   const sorted=[...members].sort((a,b)=>(a.id===owner?-1:b.id===owner?1:0)||(a.createdAt||0)-(b.createdAt||0));
@@ -1594,7 +1651,10 @@ function openPay(r){
   $("pFormTitle").textContent=(r?tr("تعديل تسديد"):tr("تسديد جديد"))+(ev?" – "+ev.name:"");
   $("f-amount").value=r?r.amount:""; $("f-date").value=r?r.date:today();
   $("f-item").value=r?r.item:""; $("f-payee").value=r?(r.payee||""):""; $("f-notes").value=r?(r.notes||""):"";
-  $("f-excel").checked=r?!!r.inExcel:false; method=r?(r.method||METHODS[0]):METHODS[0];
+  $("f-excel").checked=r?!!r.inExcel:false;
+  {const cats=[...(xlMeta.categories||[])], cur=r&&r.category||""; if(cur&&!cats.includes(cur))cats.unshift(cur);
+   const sel=$("f-cat"); sel.replaceChildren(el("option",null,tr("— اختار —")),...cats.map(c=>el("option",null,c))); sel.options[0].value=""; sel.value=cur;
+   $("f-paid").value=r&&r.paid!=null?r.paid:""; $("f-inv").value=r?(r.invNo||""):""; $("f-vat").checked=!!(r&&r.vat); $("f-taxinv").checked=!!(r&&r.taxInv)} method=r?(r.method||METHODS[0]):METHODS[0];
   $("pDel").hidden=!r||!can("deletePay"); $("pDelConfirm").hidden=true; drawMethods(); pPhoto.reset(r&&r.attachId);
   $("pSheet").hidden=false; setTimeout(()=>$("f-amount").focus(),50);
 }
@@ -1603,10 +1663,12 @@ $("pCancel").onclick=closePay;
 $("pSheet").addEventListener("click",e=>{if(e.target===$("pSheet"))closePay()});
 $("pForm").addEventListener("submit",async e=>{
   e.preventDefault(); const amount=parseFloat($("f-amount").value); if(!(amount>0)){toast(tr("اكتب المبلغ"));return}
+  if(xlMeta.connected&&(xlMeta.categories||[]).length&&!$("f-cat").value){toast(tr("اختار نوع المصروف عشان يتسجّل في الإكسل"));$("f-cat").focus();return}
   const wasEdit=!!editPay;
   const r={id:editPay?editPay.id:newId(),eventId:editPay?editPay.eventId:current,amount,date:$("f-date").value||today(),
     item:$("f-item").value.trim(),method,payee:$("f-payee").value.trim(),notes:$("f-notes").value.trim(),
-    inExcel:$("f-excel").checked,createdAt:editPay?(editPay.createdAt||Date.now()):Date.now(),
+    inExcel:$("f-excel").checked,category:$("f-cat").value,vat:$("f-vat").checked,taxInv:$("f-taxinv").checked,
+    invNo:$("f-inv").value.trim(),paid:$("f-paid").value===""?null:(parseFloat($("f-paid").value)||0),createdAt:editPay?(editPay.createdAt||Date.now()):Date.now(),
     by:editPay?(editPay.by||(me&&me.uid)||""):((me&&me.uid)||""),attachId:null};
   $("pSave").disabled=true;
   try{r.attachId=await pPhoto.commit(r.id);await putPay(r);closePay();toast(wasEdit?tr("اتعدّل"):tr("اتسجّل ✓"))}catch(err){toast(tr("محصلش حفظ، جرّب تاني"))}
