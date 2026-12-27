@@ -377,7 +377,6 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <div class="wrap" dir="rtl" id="teamView" hidden>
   <button class="back" id="teamBack">→ كل الإيفنتات</button>
   <div><h1>الفريق</h1><p class="sub">أي حد تضيفه هنا يقدر يدخل ويشوف ويسجّل في كل الإيفنتات.</p></div>
-  <div class="acct" id="xlBox" hidden></div>
   <form class="acct" id="mForm" autocomplete="off">
     <h2 class="sec-h" style="margin:0">إضافة شخص</h2>
     <div class="field"><label for="m-name">الاسم</label><input id="m-name" required placeholder="مثلاً: محمد"></div>
@@ -519,7 +518,6 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 /* English strings: key = the Arabic text in the page, value = its English version. */
@@ -1070,7 +1068,6 @@ function subscribe(money){
     dataUnsubs.push(db.collection("finance").onSnapshot(opt,s=>{fin={};s.docs.forEach(d=>fin[d.id]=d.data());done(s);render()},fail));
   }
   dataUnsubs.push(db.collection("members").onSnapshot(s=>{members=map(s);render()},()=>{}));
-  dataUnsubs.push(db.collection("meta").doc("excel").onSnapshot(s=>{xlMeta=s.exists?s.data():{};render()},()=>{}));
   // custody: managers see everyone's, everyone else only their own entries
   const cq=can("giveCustody")?db.collection("custody"):db.collection("custody").where("memberId","==",me.uid);
   dataUnsubs.push(cq.onSnapshot(s=>{custody=map(s);render()},()=>{}));
@@ -1395,26 +1392,7 @@ function secondaryAuth(){
   if(!sec){sec=firebase.initializeApp(cfgRef,"secondary");sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE).catch(()=>{})}
   return sec.auth();
 }
-function renderExcel(){
-  const box=$("xlBox"); box.hidden=!isOwnerMe(); if(box.hidden)return; box.replaceChildren();
-  const m=xlMeta||{}, ago=t=>t?new Date(t).toLocaleString(LANG==="en"?"en-GB":"ar-EG",{dateStyle:"short",timeStyle:"short"}):"—";
-  box.append(el("h2","sec-h",tr("الربط مع الإكسل")));
-  if(m.connected){
-    box.append(el("p","sub",tr("متربط بـ ")+(m.fileName||"")+(m.linkedAs?" ("+m.linkedAs+")":"")+tr(". أي تسديد جديد بيتكتب في شيت Event Expenses لوحده، وأي إيفنت جديد بيتضاف في Profit Tracking.")));
-    box.append(el("p","sub",tr("آخر مزامنة: ")+ago(m.lastSync)));
-    if(m.lastError)box.append(el("p","err",tr("آخر مشكلة: ")+m.lastError));
-  }else box.append(el("p","sub",tr("اربط حساب Microsoft اللي عليه ملف الإكسل، وبعدها أي تسديد جديد هيتكتب في الإكسل لوحده.")));
-  const a=el("div","actions"), fns=firebase.app().functions("europe-west1");
-  const link=el("button","btn "+(m.connected?"":"primary"),m.connected?tr("اربط تاني"):tr("اربط بحساب Microsoft"));
-  link.onclick=async()=>{link.disabled=true;try{const r=await fns.httpsCallable("excelStart")();location.href=r.data.url}catch(e){link.disabled=false;toast(tr("مقدرتش أبدأ الربط، جرّب تاني"))}};
-  a.append(link);
-  if(m.connected){const s=el("button","btn",tr("زامن دلوقتي"));
-    s.onclick=async()=>{s.disabled=true;toast(tr("بيزامن…"));try{const r=await fns.httpsCallable("excelResync",{timeout:540000})();toast(r.data.failed?tr("فيه ")+fmt(r.data.failed)+tr(" محصلش، جرّب تاني"):tr("اتزامن ✓"))}catch(e){toast(tr("محصلش، جرّب تاني"))}finally{s.disabled=false}};
-    a.append(s)}
-  box.append(a);
-}
 function renderTeam(){
-  renderExcel();
   const list=$("mlist"); list.replaceChildren();
   const owner=team&&team.owner;
   const sorted=[...members].sort((a,b)=>(a.id===owner?-1:b.id===owner?1:0)||(a.createdAt||0)-(b.createdAt||0));
